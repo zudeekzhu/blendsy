@@ -1,0 +1,254 @@
+/* ==========================================================================
+   BLENDSY — UNIFIED MOTION & INTERACTION SYSTEM (20 UX & MOTION PRINCIPLES)
+   Snappy, GPU-composited (transform / opacity only), zero layout shift,
+   Frequency-of-Use aware, and fully accessible via prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  /* 6. Slow In & Slow Out + 9. Snappy Timing */
+  --motion-instant: 90ms;
+  --motion-fast: 150ms;
+  --motion-med: 240ms;
+  --motion-celebrate: 420ms;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  /* 11. Solid Drawing in 3D — Layered Elevation */
+  --elev-1: 0 2px 8px rgba(41, 32, 29, 0.05);
+  --elev-2: 0 10px 26px rgba(41, 32, 29, 0.09);
+  --elev-3: 0 22px 52px rgba(41, 32, 29, 0.16);
+}
+
+/* 1. Squash & Stretch + 2. Anticipation + 9. Snappy Timing (Tactile Controls) */
+.btn,
+.add-btn,
+.admin-btn,
+.qty-control button,
+.chip,
+.cs-tabs button,
+.adm-quick-btn {
+  transition:
+    transform var(--motion-instant) var(--ease-snap),
+    background-color var(--motion-fast) var(--ease-editorial),
+    border-color var(--motion-fast) var(--ease-editorial),
+    box-shadow var(--motion-fast) var(--ease-editorial),
+    color var(--motion-fast) var(--ease-editorial);
+  will-change: transform;
+}
+
+.btn:active:not(:disabled),
+.add-btn:active:not(:disabled),
+.admin-btn:active:not(:disabled),
+.qty-control button:active:not(:disabled),
+.adm-quick-btn:active:not(:disabled) {
+  transform: scale(0.97, 0.95);
+}
+
+/* 2. Anticipation on Primary Actions (subtle lift before commit) */
+.btn.primary:hover:not(:disabled),
+.admin-btn.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(167, 71, 60, 0.24);
+}
+
+.btn.primary:active:not(:disabled),
+.admin-btn.primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.975, 0.96);
+  box-shadow: 0 2px 6px rgba(167, 71, 60, 0.18);
+}
+
+/* 11. Solid Drawing + 12. Overall Appeal (Product & Workspace Cards) */
+.product-card,
+.quick-card,
+.adm-kpi-card,
+.cs-banner-card,
+.cs-coll-card {
+  transition:
+    transform var(--motion-fast) var(--ease-editorial),
+    box-shadow var(--motion-fast) var(--ease-editorial),
+    border-color var(--motion-fast) var(--ease-editorial);
+}
+
+@media (hover: hover) {
+  .product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--elev-2);
+  }
+  .product-card:hover .product-art-image {
+    transform: scale(1.035);
+  }
+  .quick-card:hover,
+  .cs-banner-card:hover,
+  .cs-coll-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elev-2);
+  }
+}
+
+.product-art-image {
+  transition: transform var(--motion-med) var(--ease-editorial);
+}
+
+/* 3. Staging + 4. Pose to Pose + 5. Follow Through (Modals, Drawers, Sheets, Popovers) */
+@keyframes blendsyBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes blendsyModalPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.975); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes blendsySheetUp {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blendsyPopoverIn {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.admin-modal-bg,
+.admin-modal-backdrop,
+.mobile-sheet-backdrop,
+.modal-backdrop {
+  animation: blendsyBackdropIn var(--motion-fast) var(--ease-editorial) both;
+  backdrop-filter: blur(3px);
+}
+
+.admin-modal,
+.modal-card {
+  animation: blendsyModalPop var(--motion-med) var(--ease-editorial) both;
+  box-shadow: var(--elev-3);
+}
+
+.mobile-bottom-sheet {
+  animation: blendsySheetUp var(--motion-med) var(--ease-editorial) both;
+}
+
+.notif-popover,
+.adm-dropdown-panel,
+.admin-search-popover {
+  transform-origin: top right;
+  animation: blendsyPopoverIn var(--motion-fast) var(--ease-editorial) both;
+}
+
+/* 8. Secondary Action + 7. Moving in Arcs (Wishlist Heart & Cart Badge) */
+@keyframes blendsyHeartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28) translateY(-2px); }
+  70% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+@keyframes blendsyBadgePop {
+  0% { transform: scale(0.8); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.save-btn.saved svg {
+  animation: blendsyHeartPop var(--motion-celebrate) var(--ease-spring);
+}
+
+.cart-top b,
+.adm-bell-badge {
+  animation: blendsyBadgePop var(--motion-med) var(--ease-spring);
+}
+
+/* 10. Exaggerated Feedback (Order Placed / Toast Confirmation) */
+@keyframes blendsyToastIn {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes blendsySuccessArc {
+  0% { opacity: 0; transform: translate(-6px, 8px) scale(0.82); }
+  55% { opacity: 1; transform: translate(2px, -4px) scale(1.06); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+.toast,
+.admin-toast {
+  animation: blendsyToastIn var(--motion-med) var(--ease-editorial) both;
+}
+
+.pay-stage-icon,
+.order-success-badge {
+  animation: blendsySuccessArc var(--motion-celebrate) var(--ease-spring) both;
+}
+
+/* 13. Fitts's Law + 14. Bigger Hit Areas (Comfortable Touch Targets) */
+.cart-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.cart-wishlist-link {
+  padding: 4px 2px !important;
+  font-size: 12.5px !important;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.remove-link {
+  min-height: 32px;
+  padding: 4px 2px;
+}
+
+@media (max-width: 767px) {
+  .icon-btn,
+  .save-btn,
+  .qty-control button,
+  .showcase-icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .cart-wishlist-link,
+  .remove-link {
+    min-height: 38px;
+  }
+  .live-studio-banner {
+    grid-template-columns: 1fr !important;
+    padding: 16px !important;
+    gap: 12px !important;
+  }
+  .blendsy-live-announcement {
+    font-size: 11.5px !important;
+    padding: 8px 12px !important;
+  }
+}
+
+/* 20. Frequency of Use — Keep high-frequency navigation & inputs instant */
+.side-nav button,
+.admin-nav-btn,
+.mobile-bottom-nav button,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--motion-instant) linear,
+    color var(--motion-instant) linear,
+    border-color var(--motion-instant) linear;
+}
+
+/* Accessibility: Strict prefers-reduced-motion override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

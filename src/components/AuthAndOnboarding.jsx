@@ -1,0 +1,477 @@
+import React, { useState } from 'react';
+import { Building2, Check, Eye, EyeOff, ShoppingBag, X } from 'lucide-react';
+import { Field, Logo } from './SharedUI';
+
+export function AuthScreen({ onAuthenticated, onContinueGuest, requireLogin = false, targetNotice = '', guestCart = [], guestWishlist = [] }) {
+  const [tab, setTab] = useState('login'); // 'login' | 'register' | 'forgot' | 'reset'
+  const [loginMethod, setLoginMethod] = useState('email'); // 'email' | 'phone'
+  const [accountRole, setAccountRole] = useState('customer'); // 'customer' | 'b2b'
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    if (tab === 'login' && loginMethod === 'phone') {
+      if (!/^[6-9]\d{9}$/.test(cleanPhone) && !/^\d{10}$/.test(cleanPhone)) {
+        setError('Enter a valid 10-digit mobile number.');
+        return;
+      }
+    } else if (tab !== 'reset' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
+    if (tab === 'forgot') {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not start password reset.');
+        if (data.devResetToken) setResetToken(data.devResetToken);
+        setInfo(data.message || 'Password reset token generated.');
+        setTab('reset');
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (tab === 'reset') {
+      if (!resetToken.trim()) {
+        setError('Enter the reset token.');
+        return;
+      }
+      if (password.length < 8) {
+        setError('Password must be at least 8 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch('/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken.trim(), newPassword: password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Password reset failed.');
+        setInfo(data.message || 'Password updated. Please sign in.');
+        setTab('login');
+        setPassword('');
+        setConfirmPassword('');
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+
+    if (tab === 'register' && !name.trim()) {
+      setError('Enter your full name.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const endpoint = tab === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload =
+        tab === 'register'
+          ? {
+            name: name.trim(),
+            email: email.trim(),
+            phone: cleanPhone || undefined,
+            password,
+            role: accountRole,
+            companyName: accountRole === 'b2b' ? companyName.trim() : undefined,
+            gstin: accountRole === 'b2b' ? gstin.trim() : undefined,
+            guestCart,
+            guestWishlist,
+          }
+          : loginMethod === 'phone'
+            ? {
+              phone: cleanPhone,
+              identifier: cleanPhone,
+              password,
+              guestCart,
+              guestWishlist,
+            }
+            : {
+              email: email.trim(),
+              identifier: email.trim(),
+              password,
+              guestCart,
+              guestWishlist,
+            };
+
+      let res = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      let data = await res.json().catch(() => ({}));
+
+      // Fallback to /api/admin/auth/login if backend hasn't been restarted since unified login was added
+      if (!res.ok && tab === 'login' && res.status === 401) {
+        const adminRes = await fetch('/api/admin/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        if (adminRes.ok) {
+          const adminData = await adminRes.json().catch(() => ({}));
+          onAuthenticated({
+            accountType: 'admin',
+            redirectTo: adminData.admin?.isStaff ? '/admin/staff-dashboard' : '/admin/dashboard',
+            admin: adminData.admin,
+          });
+          return;
+        }
+      }
+
+      if (!res.ok) throw new Error(data.error || 'Authentication failed.');
+      if (data.accountType === 'admin') {
+        onAuthenticated({
+          accountType: 'admin',
+          redirectTo: data.redirectTo || '/admin/dashboard',
+          admin: data.admin,
+        });
+      } else {
+        onAuthenticated({
+          ...(data.user || {}),
+          accountType: data.accountType || (data.user?.isVerifiedCreator ? 'creator' : data.user?.role === 'b2b' ? 'b2b' : 'customer'),
+          redirectTo: data.redirectTo || (data.user?.isVerifiedCreator ? '/creator' : '/'),
+          isNew: tab === 'register',
+          syncedState: data.state,
+        });
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-shell">
+      <div className="auth-card">
+        <div className="auth-head auth-head-centered">
+          <div className="auth-logo-prominent" data-testid="login-centered-logo">
+            <Logo />
+          </div>
+          <span className="pill-badge">Secure Sign In</span>
+        </div>
+        {tab === 'login' && (
+          <p className="muted tiny" style={{ margin: '0 0 14px', textAlign: 'center' }}>
+            {targetNotice || 'Sign in with your Blendsy email or mobile number. Your authorized workspace loads automatically.'}
+          </p>
+        )}
+
+        <div className="auth-tabs" role="tablist">
+          <button
+            type="button"
+            className={tab === 'login' ? 'active' : ''}
+            onClick={() => {
+              setTab('login');
+              setError('');
+            }}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            className={tab === 'register' ? 'active' : ''}
+            onClick={() => {
+              setTab('register');
+              setError('');
+            }}
+          >
+            Create account
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="auth-form">
+          {tab === 'register' && (
+            <>
+              <div className="mode-switch" style={{ margin: '0 0 8px' }}>
+                <button
+                  type="button"
+                  className={accountRole === 'customer' ? 'active' : ''}
+                  onClick={() => setAccountRole('customer')}
+                >
+                  D2C Customer
+                </button>
+                <button
+                  type="button"
+                  className={accountRole === 'b2b' ? 'active' : ''}
+                  onClick={() => setAccountRole('b2b')}
+                >
+                  B2B Business
+                </button>
+              </div>
+              <Field
+                label="Full name *"
+                placeholder="Your name"
+                value={name}
+                onChange={setName}
+              />
+              {accountRole === 'b2b' && (
+                <>
+                  <Field
+                    label="Company / Kitchen name *"
+                    placeholder="e.g. SpiceRoute Kitchens Pvt Ltd"
+                    value={companyName}
+                    onChange={setCompanyName}
+                  />
+                  <Field
+                    label="GSTIN (Optional for initial KYC)"
+                    placeholder="29AABCS1429B1Z5"
+                    value={gstin}
+                    onChange={setGstin}
+                  />
+                </>
+              )}
+            </>
+          )}
+          {tab === 'reset' && (
+            <Field
+              label="Reset token *"
+              placeholder="Paste reset token"
+              value={resetToken}
+              onChange={setResetToken}
+            />
+          )}
+          {tab === 'login' && (
+            <div className="login-method-switch" role="tablist" aria-label="Sign in method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginMethod === 'email'}
+                className={loginMethod === 'email' ? 'active' : ''}
+                data-testid="login-method-email"
+                onClick={() => {
+                  setLoginMethod('email');
+                  setError('');
+                }}
+              >
+                Email Address
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginMethod === 'phone'}
+                className={loginMethod === 'phone' ? 'active' : ''}
+                data-testid="login-method-phone"
+                onClick={() => {
+                  setLoginMethod('phone');
+                  setError('');
+                }}
+              >
+                Mobile Number
+              </button>
+            </div>
+          )}
+          {tab === 'login' && loginMethod === 'phone' ? (
+            <Field
+              label="Mobile number *"
+              type="tel"
+              placeholder="10-digit mobile number"
+              value={phone}
+              onChange={setPhone}
+            />
+          ) : tab !== 'reset' ? (
+            <Field
+              label="Email address *"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={setEmail}
+            />
+          ) : null}
+          {tab === 'register' && (
+            <Field
+              label="Mobile number (Optional)"
+              type="tel"
+              placeholder="10-digit mobile number"
+              value={phone}
+              onChange={setPhone}
+            />
+          )}
+          {tab !== 'forgot' && (
+            <div className="field">
+              <label>{tab === 'reset' ? 'New password *' : 'Password *'}</label>
+              <div className="pw-wrap">
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="pw-toggle"
+                  onClick={() => setShowPw((s) => !s)}
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                >
+                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+          )}
+          {tab === 'reset' && (
+            <Field
+              label="Confirm new password *"
+              type="password"
+              placeholder="Re-enter password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+            />
+          )}
+
+          {error && <div className="auth-error">{error}</div>}
+          {info && <div className="auth-info">{info}</div>}
+
+          <button type="submit" className="btn primary full" disabled={loading}>
+            {loading
+              ? 'Please wait...'
+              : tab === 'login'
+                ? 'Sign in'
+                : tab === 'register'
+                  ? 'Create account'
+                  : tab === 'forgot'
+                    ? 'Continue to reset'
+                    : 'Update password'}
+          </button>
+        </form>
+
+        <div className="auth-footer-links">
+          {tab === 'login' && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setTab('forgot');
+                setError('');
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
+          {(tab === 'forgot' || tab === 'reset') && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setTab('login');
+                setError('');
+              }}
+            >
+              Back to sign in
+            </button>
+          )}
+          {!requireLogin && onContinueGuest && (
+            <button type="button" className="text-link" onClick={onContinueGuest}>
+              Continue as guest
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ExperienceSwitcherModal({ currentMode, onConfirm, onClose }) {
+  const [selected, setSelected] = useState(currentMode || 'D2C');
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Switch Experience">
+      <div className="modal-card">
+        <div className="modal-head">
+          <div>
+            <span className="eyebrow">CHOOSE YOUR WORKSPACE</span>
+            <h2>Switch Blendsy Experience</h2>
+          </div>
+          {onClose && (
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <p className="muted tiny" style={{ marginBottom: 16 }}>
+          Your account and saved blends stay intact. Navigation, pricing, and tools adapt to your
+          selected experience.
+        </p>
+        <div className="exp-options">
+          <button
+            type="button"
+            className={`exp-option ${selected === 'D2C' ? 'selected' : ''}`}
+            onClick={() => setSelected('D2C')}
+          >
+            <ShoppingBag size={22} />
+            <div>
+              <b>Individual (D2C)</b>
+              <span>
+                Personal spice shopping, 3D Blend Studio, My Pantry, Recipes & Blendio.
+              </span>
+            </div>
+            {selected === 'D2C' && <Check size={18} />}
+          </button>
+          <button
+            type="button"
+            className={`exp-option ${selected === 'B2B' ? 'selected' : ''}`}
+            onClick={() => setSelected('B2B')}
+          >
+            <Building2 size={22} />
+            <div>
+              <b>Business (B2B)</b>
+              <span>
+                Wholesale catalogue, MOQs, bulk ordering, custom formulations, quotes & invoices.
+              </span>
+            </div>
+            {selected === 'B2B' && <Check size={18} />}
+          </button>
+        </div>
+        <div className="modal-actions">
+          {onClose && (
+            <button type="button" className="btn light" onClick={onClose}>
+              Cancel
+            </button>
+          )}
+          <button type="button" className="btn primary" onClick={() => onConfirm(selected)}>
+            Confirm {selected === 'B2B' ? 'Business' : 'Individual'} experience
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

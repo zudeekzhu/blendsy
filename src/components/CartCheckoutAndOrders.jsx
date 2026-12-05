@@ -1,0 +1,1751 @@
+import React, { useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  Copy,
+  CreditCard,
+  Download,
+  Edit3,
+  Heart,
+  ImagePlus,
+  MapPin,
+  MessageCircle,
+  Minus,
+  PackageCheck,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Truck,
+  XCircle,
+} from 'lucide-react';
+import { money } from '../data/catalog';
+import { AnimatedIcon, Empty, Field, PageIntro, ProductArt } from './SharedUI';
+
+export const TRACKING_STAGES = [
+  'Order Placed',
+  'Payment Confirmed',
+  'Order Processing',
+  'Packed',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+];
+
+const CANCEL_REASONS = [
+  'Ordered by mistake',
+  'Found a better alternative',
+  'Delivery taking too long',
+  'Changed my mind',
+  'Incorrect product or quantity',
+  'Other',
+];
+
+const RETURN_REASONS = [
+  'Damaged or leaked packaging',
+  'Wrong spice or pack size delivered',
+  'Quality or freshness issue',
+  'Missing item from order',
+  'Other',
+];
+
+export function CartAndCheckout({
+  page,
+  cart,
+  allProducts,
+  savedPaymentMethods,
+  profile,
+  mode,
+  updateQty,
+  remove,
+  moveToWishlist,
+  go,
+  onSubmitOrder,
+  setToast,
+}) {
+  const [coupon, setCoupon] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [step, setStep] = useState(1); // 1: Address, 2: Payment, 3: Order Confirmation
+  const [deliveryOption, setDeliveryOption] = useState('standard');
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [payOutcome, setPayOutcome] = useState('idle'); // 'idle' | 'initiated' | 'processing' | 'verification' | 'success' | 'pending' | 'failed' | 'cancelled'
+  const [skipPayAnim, setSkipPayAnim] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [lastOrder, setLastOrder] = useState(null);
+  const [lastOrderSnapshot, setLastOrderSnapshot] = useState(null);
+  const submittingRef = useRef(false);
+  const submittedOrderRef = useRef(false);
+
+  const loadInitialAddresses = () => {
+    try {
+      const raw = localStorage.getItem('blendsy-saved-addresses');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {
+      // ignore storage errors
+    }
+    if (profile?.address && profile?.city) {
+      return [
+        {
+          id: 'addr-default',
+          label: 'Home',
+          company: mode === 'B2B' ? 'Blendsy Partner Kitchen' : '',
+          gstin: '',
+          name: profile?.name || '',
+          email: profile?.email || '',
+          phone: profile?.phone || '',
+          address: profile?.address || '',
+          instructions: '',
+          city: profile?.city || '',
+          pin: profile?.pin || '',
+        },
+      ];
+    }
+    return [];
+  };
+
+  const [savedAddresses, setSavedAddresses] = useState(loadInitialAddresses);
+  const [selectedAddressId, setSelectedAddressId] = useState(() => {
+    const initial = loadInitialAddresses();
+    return initial[0]?.id || '';
+  });
+  const [editingAddressId, setEditingAddressId] = useState(null);
+  const [showAddressForm, setShowAddressForm] = useState(() => loadInitialAddresses().length === 0);
+  const [form, setForm] = useState(() => {
+    const initial = loadInitialAddresses();
+    if (initial[0]) return { ...initial[0] };
+    return {
+      label: 'Home',
+      company: mode === 'B2B' ? 'Blendsy Partner Kitchen' : '',
+      gstin: '',
+      name: profile?.name || '',
+      email: profile?.email || '',
+      phone: profile?.phone || '',
+      address: profile?.address || '',
+      billingAddress: '',
+      instructions: '',
+      city: profile?.city || '',
+      pin: profile?.pin || '',
+    };
+  });
+  const [errors, setErrors] = useState({});
+
+  const persistAddresses = (list) => {
+    setSavedAddresses(list);
+    try {
+      localStorage.setItem('blendsy-saved-addresses', JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+  };
+
+  const selectSavedAddress = (addr) => {
+    setSelectedAddressId(addr.id);
+    setForm({ ...addr });
+    setErrors({});
+    setShowAddressForm(false);
+    setEditingAddressId(null);
+  };
+
+  const startAddNewAddress = () => {
+    setEditingAddressId(null);
+    setForm({
+      label: savedAddresses.length === 0 ? 'Home' : 'Work',
+      company: mode === 'B2B' ? 'Blendsy Partner Kitchen' : '',
+      gstin: '',
+      name: profile?.name || '',
+      email: profile?.email || '',
+      phone: profile?.phone || '',
+      address: '',
+      billingAddress: '',
+      instructions: '',
+      city: profile?.city || '',
+      pin: '',
+    });
+    setErrors({});
+    setShowAddressForm(true);
+  };
+
+  const startEditAddress = (addr) => {
+    setEditingAddressId(addr.id);
+    setForm({ ...addr });
+    setErrors({});
+    setShowAddressForm(true);
+  };
+
+  const deleteSavedAddress = (id) => {
+    const next = savedAddresses.filter((a) => a.id !== id);
+    persistAddresses(next);
+    if (selectedAddressId === id) {
+      if (next[0]) {
+        selectSavedAddress(next[0]);
+      } else {
+        setSelectedAddressId('');
+        startAddNewAddress();
+      }
+    }
+  };
+
+  const enrichedCart = cart.map((item) => {
+    const live = allProducts?.find((p) => p.id === item.id);
+    return { ...item, inStock: live ? live.inStock !== false : item.inStock !== false };
+  });
+  const unavailableItems = enrichedCart.filter((i) => !i.inStock);
+  const availableItems = enrichedCart.filter((i) => i.inStock);
+
+  const pricedItems = availableItems.filter((x) => Number(x.price) > 0);
+  const unpricedCount = availableItems.length - pricedItems.length;
+  const pricedSubtotal = pricedItems.reduce((s, x) => s + Number(x.price) * x.qty, 0);
+  const bulkDiscount =
+    mode === 'B2B' && availableItems.reduce((s, x) => s + x.qty, 0) >= 25
+      ? Math.round(pricedSubtotal * 0.08)
+      : 0;
+  const discount =
+    (appliedCoupon === 'BLENDSY10' ? Math.round(pricedSubtotal * 0.1) : 0) + bulkDiscount;
+  const deliveryFee =
+    deliveryOption === 'express' ? 99 : pricedSubtotal >= 499 || pricedSubtotal === 0 ? 0 : 49;
+  const taxableAmount = Math.max(0, pricedSubtotal - discount);
+  const gstTax = pricedItems.length ? Math.round(taxableAmount * 0.05) : 0;
+  const finalPayable = Math.max(
+    0,
+    taxableAmount + gstTax + (pricedItems.length ? deliveryFee : 0)
+  );
+
+  const applyCoupon = () => {
+    const code = coupon.trim().toUpperCase();
+    if (code === 'BLENDSY10') {
+      setAppliedCoupon(code);
+      setToast('Coupon BLENDSY10 applied (10% off priced items).');
+    } else {
+      setToast('Try coupon code BLENDSY10 for 10% off priced items.');
+    }
+  };
+
+  const validateAddress = () => {
+    const e = {};
+    const cleanPhone = form.phone.replace(/[\s\-+()]/g, '').replace(/^91(?=\d{10}$)/, '');
+    const cleanPin = form.pin.replace(/\s+/g, '');
+    if (!form.name.trim()) e.name = 'Enter your full name';
+    if (!/^\d{10}$/.test(cleanPhone)) e.phone = 'Enter a valid 10-digit mobile number (e.g. 9845012345)';
+    if (!form.address.trim()) e.address = 'Enter your delivery address';
+    if (!form.city.trim()) e.city = 'Enter your city';
+    if (!/^\d{6}$/.test(cleanPin)) e.pin = 'Enter a valid 6-digit PIN code (e.g. 560038)';
+    setErrors(e);
+    if (Object.keys(e).length === 0 && (cleanPhone !== form.phone || cleanPin !== form.pin)) {
+      setForm((prev) => ({ ...prev, phone: cleanPhone, pin: cleanPin }));
+    }
+    return Object.keys(e).length === 0;
+  };
+
+  const saveOrUpdateCurrentAddress = () => {
+    if (!validateAddress()) return false;
+    const cleanPhone = form.phone.replace(/[\s\-+()]/g, '').replace(/^91(?=\d{10}$)/, '');
+    const cleanPin = form.pin.replace(/\s+/g, '');
+    const normalized = {
+      ...form,
+      label: (form.label || 'Home').trim() || 'Home',
+      phone: cleanPhone,
+      pin: cleanPin,
+    };
+    if (editingAddressId) {
+      const next = savedAddresses.map((a) =>
+        a.id === editingAddressId ? { ...normalized, id: editingAddressId } : a
+      );
+      persistAddresses(next);
+      setSelectedAddressId(editingAddressId);
+      setForm({ ...normalized, id: editingAddressId });
+    } else if (showAddressForm || !selectedAddressId) {
+      const newId = 'addr-' + Date.now();
+      const entry = { ...normalized, id: newId };
+      const next = [entry, ...savedAddresses];
+      persistAddresses(next);
+      setSelectedAddressId(newId);
+      setForm(entry);
+    }
+    setShowAddressForm(false);
+    setEditingAddressId(null);
+    return true;
+  };
+
+  const triggerPayment = (modeOutcome = 'success') => {
+    if (
+      submittingRef.current ||
+      submitting ||
+      submittedOrderRef.current ||
+      unavailableItems.length > 0 ||
+      availableItems.length === 0
+    ) {
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
+    setStep(3);
+    setPayOutcome('initiated');
+    const isReduced =
+      skipPayAnim || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const snapshot = {
+      items: availableItems.map((it) => ({ ...it })),
+      subtotal: pricedSubtotal,
+      discount,
+      gstTax,
+      deliveryFee: pricedItems.length ? deliveryFee : 0,
+      total: finalPayable,
+      unpricedCount,
+      appliedCoupon,
+      delivery: { ...form },
+    };
+
+    const finalize = () => {
+      submittingRef.current = false;
+      setSubmitting(false);
+      if (modeOutcome === 'failed' || modeOutcome === 'cancelled') {
+        setPayOutcome(modeOutcome);
+        return;
+      }
+      if (submittedOrderRef.current) return;
+      submittedOrderRef.current = true;
+
+      const maskedMethod =
+        paymentMethod === 'Debit / Credit Card' && savedPaymentMethods?.length
+          ? savedPaymentMethods.find((m) => m.isDefault)?.masked ||
+            savedPaymentMethods[0].masked
+          : paymentMethod;
+
+      const order = onSubmitOrder({
+        delivery: form,
+        deliveryOption,
+        paymentMethod: maskedMethod,
+        paymentState: modeOutcome === 'pending' ? 'To Pay' : 'Confirmed',
+        discount,
+        gstTax,
+        deliveryFee: pricedItems.length ? deliveryFee : 0,
+        total: finalPayable,
+        unpricedCount,
+      });
+      setLastOrder(order);
+      setLastOrderSnapshot(snapshot);
+      setPayOutcome(modeOutcome);
+    };
+
+    if (isReduced) {
+      window.setTimeout(finalize, 60);
+      return;
+    }
+    window.setTimeout(() => setPayOutcome('processing'), 200);
+    window.setTimeout(() => setPayOutcome('verification'), 450);
+    window.setTimeout(finalize, 720);
+  };
+
+  if (page === 'Cart') {
+    return (
+      <>
+        <PageIntro
+          eyebrow="YOUR SELECTION"
+          title="Shopping Cart"
+          desc="Review your spices, adjust quantities, apply a coupon or move items to wishlist."
+          action={
+            <button
+              type="button"
+              className="btn light"
+              onClick={() => go(mode === 'B2B' ? 'Wholesale catalogue' : 'Explore')}
+            >
+              Continue shopping
+            </button>
+          }
+        />
+
+        {unavailableItems.length > 0 && (
+          <div className="auth-error" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+            Some items in your cart are currently <b>Out of Stock</b>. Remove them or move them
+            to My Wishlist before checkout.
+          </div>
+        )}
+
+        {enrichedCart.length === 0 ? (
+          <Empty
+            title="Your cart is taking a little break."
+            desc="Find a flavour you love or craft a custom blend and it will show up here."
+            action="Explore blends"
+            onAction={() => go(mode === 'B2B' ? 'Wholesale catalogue' : 'Explore')}
+          />
+        ) : (
+          <div className="cart-layout">
+            <div className="cart-list">
+              {enrichedCart.map((item) => (
+                <div
+                  className={`cart-item ${!item.inStock ? 'is-oos' : ''}`}
+                  key={`${item.id}-${item.unit || ''}`}
+                >
+                  <ProductArt product={item} />
+                  <div className="cart-item-info">
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <b>{item.name}</b>
+                      {!item.inStock && (
+                        <span className="pantry-status status-finished">Out of Stock</span>
+                      )}
+                    </div>
+                    <span>
+                      {item.kind || (item.custom ? 'Custom Blend' : 'Blendsy')} ·{' '}
+                      {item.unit || (item.totalGrams ? `${item.totalGrams} g` : 'Standard')}
+                    </span>
+                    <strong className="num-tabular">
+                      {Number(item.price) > 0
+                        ? `${money(item.price)} each`
+                        : 'Price pending confirmation'}
+                    </strong>
+                    <div className="cart-item-actions">
+                      <button
+                        type="button"
+                        className="cart-delete-btn"
+                        data-testid={`cart-delete-${item.id}`}
+                        aria-label={`Remove ${item.name} from cart`}
+                        onClick={() => remove(item.id)}
+                      >
+                        <Trash2 size={14} /> Remove
+                      </button>
+                      <button
+                        type="button"
+                        className="text-link cart-wishlist-link"
+                        onClick={() => moveToWishlist(item)}
+                      >
+                        <Heart size={13} /> Move to Wishlist
+                      </button>
+                    </div>
+                  </div>
+                  <div className="qty-control">
+                    <button
+                      type="button"
+                      aria-label={`Decrease quantity for ${item.name}`}
+                      onClick={() => updateQty(item.id, -1)}
+                      disabled={!item.inStock}
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <b className="num-tabular">{item.qty}</b>
+                    <button
+                      type="button"
+                      aria-label={`Increase quantity for ${item.name}`}
+                      onClick={() => updateQty(item.id, 1)}
+                      disabled={!item.inStock}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="summary-card">
+              <span className="eyebrow">ORDER SUMMARY</span>
+              <h3>Price Breakdown</h3>
+
+              <div className="coupon-row">
+                <AnimatedIcon src="/animated icon/gift-card.mp4" fallback={Tag} size={24} active />
+                <input
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value)}
+                  placeholder="Coupon (try BLENDSY10)"
+                  aria-label="Discount coupon code"
+                />
+                <button type="button" className="btn light sm" onClick={applyCoupon}>
+                  Apply
+                </button>
+              </div>
+
+              <div className="summary-line num-tabular">
+                <span>Available items</span>
+                <b>{availableItems.reduce((s, x) => s + x.qty, 0)}</b>
+              </div>
+              <div className="summary-line num-tabular">
+                <span>Priced subtotal</span>
+                <b>{pricedItems.length > 0 ? money(pricedSubtotal) : 'Pending pricing'}</b>
+              </div>
+              {discount > 0 && (
+                <div className="summary-line num-tabular">
+                  <span>Discount ({appliedCoupon})</span>
+                  <b>−{money(discount)}</b>
+                </div>
+              )}
+              {unpricedCount > 0 && (
+                <div className="summary-line warning-line num-tabular">
+                  <span>Items awaiting price</span>
+                  <b>{unpricedCount}</b>
+                </div>
+              )}
+              <div className="summary-line num-tabular">
+                <span>Delivery</span>
+                <span>
+                  {pricedItems.length
+                    ? deliveryFee === 0
+                      ? 'Free'
+                      : money(deliveryFee)
+                    : 'Confirmed at quote'}
+                </span>
+              </div>
+              <div className="summary-total num-tabular">
+                <span>Final payable</span>
+                <b>{unpricedCount > 0 ? 'Pending confirmation' : money(finalPayable)}</b>
+              </div>
+              <button
+                type="button"
+                className="btn primary full"
+                disabled={unavailableItems.length > 0 || availableItems.length === 0}
+                onClick={() => {
+                  submittingRef.current = false;
+                  submittedOrderRef.current = false;
+                  setStep(1);
+                  setPayOutcome('idle');
+                  go('Checkout');
+                }}
+              >
+                Proceed to checkout <ArrowRight size={16} />
+              </button>
+              <small>
+                Demo mode: live payment gateway is not connected. Orders are recorded safely in
+                sandbox mode.
+              </small>
+            </div>
+          </div>
+        )}
+
+        {enrichedCart.length > 0 && (
+          <div className="mobile-sticky-cta-bar has-bottom-nav-offset" aria-label="Checkout action">
+            <div className="sticky-cta-meta">
+              <span className="tiny muted">
+                {availableItems.reduce((s, x) => s + x.qty, 0)} items
+              </span>
+              <b className="num-tabular">
+                {pricedItems.length ? money(finalPayable) : 'Quote total'}
+              </b>
+            </div>
+            <button
+              type="button"
+              className="btn primary"
+              style={{ flex: 1 }}
+              disabled={unavailableItems.length > 0 || availableItems.length === 0}
+              onClick={() => {
+                submittingRef.current = false;
+                submittedOrderRef.current = false;
+                setStep(1);
+                setPayOutcome('idle');
+                go('Checkout');
+              }}
+            >
+              Proceed to checkout <ArrowRight size={15} />
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  const confirmationItems = lastOrderSnapshot?.items || lastOrder?.items || [];
+
+  return (
+    <>
+      <PageIntro
+        eyebrow="SECURE CHECKOUT"
+        title="Checkout"
+        desc="Three quick steps: delivery address, payment, and order confirmation."
+      />
+
+      <div className="checkout-steps num-tabular" aria-label="Checkout progress" data-testid="checkout-steps">
+        {[
+          { num: 1, label: '1. Address' },
+          { num: 2, label: '2. Payment' },
+          { num: 3, label: '3. Order Confirmation' },
+        ].map(({ num, label }) => {
+          const canJumpBack = num === 1 && step === 2 && !submitting;
+          return (
+            <button
+              key={label}
+              type="button"
+              disabled={!canJumpBack}
+              onClick={() => {
+                if (canJumpBack) setStep(1);
+              }}
+              className={`checkout-step ${
+                step === num ? 'active' : step > num ? 'done' : ''
+              }`}
+              style={{
+                cursor: canJumpBack ? 'pointer' : 'default',
+                font: 'inherit',
+                textAlign: 'center',
+              }}
+              data-testid={`checkout-step-${num}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className={step !== 3 ? 'checkout-shell' : ''}>
+        <div className={step !== 3 ? 'checkout-main' : ''}>
+          {/* ==================== STEP 1 – ADDRESS ==================== */}
+          {step === 1 && (
+            <div className="form-card" data-testid="checkout-step-address">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  marginBottom: 14,
+                }}
+              >
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+                  <MapPin size={18} />
+                  <span>Step 1 · {mode === 'B2B' ? 'Business & Delivery Address' : 'Delivery Address'}</span>
+                </h3>
+                {savedAddresses.length > 0 && !showAddressForm && (
+                  <button
+                    type="button"
+                    className="btn light sm"
+                    onClick={startAddNewAddress}
+                    data-testid="checkout-add-address-btn"
+                  >
+                    <Plus size={14} /> Add new address
+                  </button>
+                )}
+              </div>
+
+              {savedAddresses.length > 0 && (
+                <div className="exp-options" style={{ marginBottom: 16 }}>
+                  {savedAddresses.map((addr) => {
+                    const isSelected = selectedAddressId === addr.id && !showAddressForm;
+                    return (
+                      <div
+                        key={addr.id}
+                        className={`exp-option ${isSelected ? 'selected' : ''}`}
+                        style={{ alignItems: 'flex-start', cursor: 'pointer' }}
+                        onClick={() => selectSavedAddress(addr)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectSavedAddress(addr);
+                          }
+                        }}
+                        data-testid={`saved-address-${addr.id}`}
+                      >
+                        <MapPin size={18} style={{ marginTop: 2, flexShrink: 0 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <b>{addr.name}</b>
+                            <span className="pill" style={{ fontSize: 11, padding: '2px 8px' }}>
+                              {addr.label || 'Saved'}
+                            </span>
+                          </div>
+                          <span style={{ display: 'block', marginTop: 2 }}>
+                            {addr.company ? `${addr.company} · ` : ''}
+                            {addr.address}, {addr.city} – {addr.pin}
+                          </span>
+                          <span className="tiny muted" style={{ display: 'block', marginTop: 2 }}>
+                            Phone: {addr.phone}
+                            {addr.instructions ? ` · ${addr.instructions}` : ''}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className="btn light sm"
+                            aria-label={`Edit address for ${addr.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEditAddress(addr);
+                            }}
+                          >
+                            <Edit3 size={13} /> Edit
+                          </button>
+                          {savedAddresses.length > 1 && (
+                            <button
+                              type="button"
+                              className="btn light sm"
+                              aria-label={`Delete address for ${addr.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteSavedAddress(addr.id);
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                          {isSelected && <Check size={18} />}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {showAddressForm && (
+                <div style={{ marginBottom: 16 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 10,
+                    }}
+                  >
+                    <b style={{ fontSize: 14 }}>
+                      {editingAddressId ? 'Edit Delivery Address' : 'Add Delivery Address'}
+                    </b>
+                    {savedAddresses.length > 0 && (
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => {
+                          const current = savedAddresses.find((a) => a.id === selectedAddressId) || savedAddresses[0];
+                          if (current) selectSavedAddress(current);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                  <div className="form-grid">
+                    <Field
+                      label="Address label"
+                      placeholder="Home, Work, Kitchen"
+                      value={form.label || ''}
+                      onChange={(v) => setForm({ ...form, label: v })}
+                    />
+                    {mode === 'B2B' && (
+                      <>
+                        <Field
+                          label="Company name"
+                          placeholder="Your business name"
+                          value={form.company}
+                          onChange={(v) => setForm({ ...form, company: v })}
+                        />
+                        <Field
+                          label="GSTIN (optional)"
+                          placeholder="29ABCDE1234F1Z5"
+                          value={form.gstin}
+                          onChange={(v) => setForm({ ...form, gstin: v })}
+                        />
+                      </>
+                    )}
+                    <Field
+                      label="Full name *"
+                      placeholder="Your name"
+                      value={form.name}
+                      onChange={(v) => setForm({ ...form, name: v })}
+                      error={errors.name}
+                    />
+                    <Field
+                      label="Phone number *"
+                      placeholder="10-digit mobile number"
+                      value={form.phone}
+                      onChange={(v) => setForm({ ...form, phone: v })}
+                      error={errors.phone}
+                    />
+                    <Field
+                      label="Email address"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={form.email}
+                      onChange={(v) => setForm({ ...form, email: v })}
+                    />
+                    <Field
+                      label="City *"
+                      placeholder="City"
+                      value={form.city}
+                      onChange={(v) => setForm({ ...form, city: v })}
+                      error={errors.city}
+                    />
+                    <Field
+                      label="PIN code *"
+                      placeholder="6-digit PIN code"
+                      value={form.pin}
+                      onChange={(v) => setForm({ ...form, pin: v })}
+                      error={errors.pin}
+                    />
+                    <div className={`field wide ${errors.address ? 'has-error' : ''}`}>
+                      <label>Delivery address *</label>
+                      <textarea
+                        placeholder="House / street / area"
+                        rows="2"
+                        value={form.address}
+                        onChange={(e) => setForm({ ...form, address: e.target.value })}
+                      />
+                      {errors.address && <small className="field-error">{errors.address}</small>}
+                    </div>
+                    <Field
+                      label="Delivery instructions (optional)"
+                      placeholder="Gate code, timing, handling notes"
+                      value={form.instructions}
+                      onChange={(v) => setForm({ ...form, instructions: v })}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <h4 style={{ margin: '14px 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Truck size={17} />
+                <span>Delivery Speed</span>
+              </h4>
+              <div className="exp-options" style={{ marginBottom: 16 }}>
+                <button
+                  type="button"
+                  className={`exp-option ${deliveryOption === 'standard' ? 'selected' : ''}`}
+                  onClick={() => setDeliveryOption('standard')}
+                >
+                  <Truck size={18} />
+                  <div>
+                    <b>Standard Delivery (3–5 business days)</b>
+                    <span className="num-tabular">
+                      {pricedSubtotal >= 499 || pricedSubtotal === 0 ? 'Free' : money(49)}
+                    </span>
+                  </div>
+                  {deliveryOption === 'standard' && <Check size={18} />}
+                </button>
+                <button
+                  type="button"
+                  className={`exp-option ${deliveryOption === 'express' ? 'selected' : ''}`}
+                  onClick={() => setDeliveryOption('express')}
+                >
+                  <Truck size={18} />
+                  <div>
+                    <b>Express Dispatch (1–2 business days)</b>
+                    <span className="num-tabular">{money(99)}</span>
+                  </div>
+                  {deliveryOption === 'express' && <Check size={18} />}
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button type="button" className="btn light" onClick={() => go('Cart')}>
+                  Back to Cart
+                </button>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={availableItems.length === 0}
+                  data-testid="checkout-continue-payment"
+                  onClick={() => {
+                    if (saveOrUpdateCurrentAddress()) {
+                      setPayOutcome('idle');
+                      setStep(2);
+                    }
+                  }}
+                >
+                  Continue to Payment <ArrowRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== STEP 2 – PAYMENT ==================== */}
+          {step === 2 && (
+            <div className="form-card" data-testid="checkout-step-payment">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                  marginBottom: 12,
+                }}
+              >
+                <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+                  <CreditCard size={19} />
+                  <span>Step 2 · Payment</span>
+                </h3>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => setSkipPayAnim((s) => !s)}
+                >
+                  {skipPayAnim ? 'Show animation' : 'Skip animation'}
+                </button>
+              </div>
+
+              {/* Compact Delivering-To Bar */}
+              <div
+                className="summary-line"
+                style={{
+                  background: 'var(--warm-cream, #fbf7f0)',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  marginBottom: 14,
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ fontSize: 13 }}>
+                  <b>Deliver to:</b> {form.company ? `${form.company} · ` : ''}
+                  {form.name}, {form.address}, {form.city} – {form.pin}
+                </span>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => setStep(1)}
+                  style={{ flexShrink: 0 }}
+                >
+                  Change
+                </button>
+              </div>
+
+              {/* Order Summary & Coupon inside Step 2 */}
+              <div className="order-items-table" style={{ marginBottom: 14 }}>
+                {availableItems.map((it, idx) => (
+                  <div className="order-item-row" key={`${it.id}-${idx}`}>
+                    <ProductArt product={it} />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <b>{it.name}</b>
+                      <span className="muted tiny" style={{ display: 'block' }}>
+                        {it.packageName ? `${it.packageName} (${it.packageSize})` : it.unit || '100 g'} × {it.qty}
+                      </span>
+                    </div>
+                    <b className="num-tabular" style={{ marginLeft: 'auto', flexShrink: 0 }}>
+                      {Number(it.price) > 0 ? money(Number(it.price) * it.qty) : 'Pending quote'}
+                    </b>
+                  </div>
+                ))}
+              </div>
+
+              <div className="coupon-row" style={{ marginBottom: 14 }}>
+                <AnimatedIcon src="/animated icon/gift-card.mp4" fallback={Tag} size={22} active />
+                <input
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value)}
+                  placeholder="Apply coupon (try BLENDSY10)"
+                  aria-label="Coupon code"
+                  data-testid="checkout-coupon-input"
+                />
+                <button
+                  type="button"
+                  className="btn light sm"
+                  onClick={applyCoupon}
+                  data-testid="checkout-coupon-apply"
+                >
+                  Apply
+                </button>
+              </div>
+
+              <div className="summary-line num-tabular">
+                <span>Subtotal</span>
+                <b>{pricedItems.length ? money(pricedSubtotal) : 'Pending quote'}</b>
+              </div>
+              {discount > 0 && (
+                <div className="summary-line num-tabular">
+                  <span>Discount {appliedCoupon ? `(${appliedCoupon})` : ''}</span>
+                  <b>−{money(discount)}</b>
+                </div>
+              )}
+              {pricedItems.length > 0 && (
+                <>
+                  <div className="summary-line num-tabular">
+                    <span>GST (5%)</span>
+                    <b>{money(gstTax)}</b>
+                  </div>
+                  <div className="summary-line num-tabular">
+                    <span>Delivery ({deliveryOption === 'express' ? 'Express' : 'Standard'})</span>
+                    <b>{deliveryFee === 0 ? 'Free' : money(deliveryFee)}</b>
+                  </div>
+                </>
+              )}
+              <div className="summary-total num-tabular" style={{ marginBottom: 16 }}>
+                <span>Final Total</span>
+                <b>{unpricedCount > 0 ? 'Pending confirmation' : money(finalPayable)}</b>
+              </div>
+
+              <h4 style={{ margin: '0 0 10px' }}>Select Payment Method</h4>
+              <div className="exp-options" style={{ marginBottom: 16 }}>
+                {[
+                  ['UPI', 'Google Pay, PhonePe, Paytm or any UPI ID'],
+                  ['Debit / Credit Card', 'Visa, Mastercard, RuPay (masked token)'],
+                  ['Net Banking', 'All major Indian banks'],
+                  ['Wallets', 'Supported mobile wallets'],
+                  ...(mode === 'B2B'
+                    ? [['Bank Transfer / Invoice', 'NEFT / RTGS / Net-15 B2B invoice']]
+                    : [['Cash on Delivery', 'Pay at doorstep when delivered']]),
+                ].map(([name, desc]) => (
+                  <button
+                    type="button"
+                    key={name}
+                    className={`exp-option ${paymentMethod === name ? 'selected' : ''}`}
+                    onClick={() => setPaymentMethod(name)}
+                    data-testid={`payment-method-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                  >
+                    <CreditCard size={18} />
+                    <div>
+                      <b>{name}</b>
+                      <span>{desc}</span>
+                    </div>
+                    {paymentMethod === name && <Check size={18} />}
+                  </button>
+                ))}
+              </div>
+
+              <p className="muted tiny" style={{ margin: '0 0 14px' }}>
+                Sandbox payment mode: no real card or bank account is charged.
+              </p>
+
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn light"
+                  disabled={submitting}
+                  onClick={() => setStep(1)}
+                >
+                  Back to Address
+                </button>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={submitting || availableItems.length === 0}
+                  data-testid="checkout-confirm-payment"
+                  onClick={() => triggerPayment('success')}
+                >
+                  {submitting ? 'Processing...' : `Confirm Payment (${unpricedCount > 0 ? 'Quote' : money(finalPayable)})`}{' '}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn light sm"
+                  disabled={submitting}
+                  onClick={() => triggerPayment('pending')}
+                >
+                  Simulate pending
+                </button>
+                <button
+                  type="button"
+                  className="btn light sm"
+                  disabled={submitting}
+                  onClick={() => triggerPayment('failed')}
+                >
+                  Simulate failure
+                </button>
+                <button
+                  type="button"
+                  className="btn light sm"
+                  disabled={submitting}
+                  onClick={() => triggerPayment('cancelled')}
+                >
+                  Cancel payment
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {step !== 3 && (
+          <aside className="summary-card checkout-aside" aria-label="Order summary">
+            <span className="eyebrow">ORDER SUMMARY</span>
+            <h3>Your Bag ({availableItems.reduce((s, x) => s + x.qty, 0)} items)</h3>
+            <div className="checkout-aside-items">
+              {availableItems.slice(0, 4).map((it) => (
+                <div className="checkout-aside-item" key={`${it.id}-${it.unit || ''}`}>
+                  <span>
+                    {it.name} × {it.qty}
+                  </span>
+                  <b className="num-tabular">
+                    {Number(it.price) > 0 ? money(Number(it.price) * it.qty) : 'Pending'}
+                  </b>
+                </div>
+              ))}
+              {availableItems.length > 4 && (
+                <div className="tiny muted">+{availableItems.length - 4} more item(s) in bag</div>
+              )}
+            </div>
+            <div className="summary-line num-tabular">
+              <span>Subtotal</span>
+              <b>{pricedItems.length > 0 ? money(pricedSubtotal) : 'Pending'}</b>
+            </div>
+            {discount > 0 && (
+              <div className="summary-line num-tabular">
+                <span>Discount</span>
+                <b>−{money(discount)}</b>
+              </div>
+            )}
+            <div className="summary-line num-tabular">
+              <span>GST (5%)</span>
+              <b>{money(gstTax)}</b>
+            </div>
+            <div className="summary-line num-tabular">
+              <span>Delivery</span>
+              <b>{deliveryFee === 0 ? 'Free' : money(deliveryFee)}</b>
+            </div>
+            <div className="summary-total num-tabular">
+              <span>Total Payable</span>
+              <b>{money(finalPayable)}</b>
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {/* ==================== STEP 3 – ORDER CONFIRMATION ==================== */}
+      {step === 3 && (
+        <div className="success-state" data-testid="checkout-step-confirmation">
+          {['initiated', 'processing', 'verification'].includes(payOutcome) && (
+            <>
+              <div className="success-icon">
+                <ShieldCheck size={32} />
+              </div>
+              <span className="eyebrow">
+                {payOutcome === 'initiated'
+                  ? 'PAYMENT INITIATED'
+                  : payOutcome === 'processing'
+                  ? 'PROCESSING PAYMENT'
+                  : 'VERIFYING PAYMENT'}
+              </span>
+              <h2>Confirming your order...</h2>
+            </>
+          )}
+
+          {(payOutcome === 'failed' || payOutcome === 'cancelled') && (
+            <>
+              <div className="success-icon failed-icon">
+                <XCircle size={32} />
+              </div>
+              <span className="eyebrow">
+                {payOutcome === 'cancelled' ? 'PAYMENT CANCELLED' : 'PAYMENT FAILED'}
+              </span>
+              <h1>
+                {payOutcome === 'cancelled'
+                  ? 'Payment was cancelled.'
+                  : 'Payment was not completed.'}
+              </h1>
+              <p>
+                Your cart and delivery address are preserved. No unpaid order was confirmed.
+              </p>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    setPayOutcome('idle');
+                    setStep(2);
+                  }}
+                >
+                  <RefreshCw size={15} /> Retry payment
+                </button>
+                <button type="button" className="btn light" onClick={() => go('Cart')}>
+                  Return to cart
+                </button>
+              </div>
+            </>
+          )}
+
+          {payOutcome === 'pending' && (
+            <>
+              <div className="success-icon pending-icon">
+                <AlertTriangle size={32} />
+              </div>
+              <span className="eyebrow">PAYMENT PENDING</span>
+              <h1>Awaiting payment confirmation.</h1>
+              <p className="num-tabular">
+                Order <b>{lastOrder?.id}</b> is saved under <b>To Pay</b> in My Orders.
+              </p>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => go(mode === 'B2B' ? 'Orders & invoices' : 'My Orders')}
+              >
+                View Order Details
+              </button>
+            </>
+          )}
+
+          {payOutcome === 'success' && (
+            <>
+              <div className="success-icon check-pop">
+                <AnimatedIcon src="/animated icon/check.mp4" fallback={Check} size={56} active />
+              </div>
+              <span className="eyebrow">ORDER CONFIRMED</span>
+              <h1>Thank you! Your order is confirmed.</h1>
+              <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--cocoa-brown)' }}>
+                Order ID: <span className="num-tabular" data-testid="confirmed-order-id">{lastOrder?.id}</span>
+              </p>
+
+              <div className="payment-receipt num-tabular">
+                <div>
+                  <span>Order ID</span>
+                  <b>{lastOrder?.id}</b>
+                </div>
+                <div>
+                  <span>Payment method</span>
+                  <b>{lastOrder?.paymentMethod}</b>
+                </div>
+                <div>
+                  <span>Order date</span>
+                  <b>{lastOrder?.date}</b>
+                </div>
+                <div>
+                  <span>Est. delivery</span>
+                  <b>{lastOrder?.expectedDelivery}</b>
+                </div>
+                {lastOrderSnapshot?.delivery?.address && (
+                  <div>
+                    <span>Delivering to</span>
+                    <b>
+                      {lastOrderSnapshot.delivery.name}, {lastOrderSnapshot.delivery.city} –{' '}
+                      {lastOrderSnapshot.delivery.pin}
+                    </b>
+                  </div>
+                )}
+              </div>
+
+              {confirmationItems.length > 0 && (
+                <div
+                  className="form-card"
+                  style={{ width: '100%', maxWidth: 560, textAlign: 'left', margin: '14px auto' }}
+                  data-testid="confirmed-order-summary"
+                >
+                  <h4 style={{ margin: '0 0 10px' }}>Purchased Products &amp; Order Summary</h4>
+                  <div className="order-items-table" style={{ marginBottom: 12 }}>
+                    {confirmationItems.map((it, idx) => (
+                      <div className="order-item-row" key={`${it.id}-${idx}`}>
+                        <ProductArt product={it} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <b>{it.name}</b>
+                          <span className="muted tiny" style={{ display: 'block' }}>
+                            {it.packageName ? `${it.packageName} (${it.packageSize})` : it.unit || '100 g'} × {it.qty}
+                          </span>
+                        </div>
+                        <b className="num-tabular" style={{ marginLeft: 'auto', flexShrink: 0 }}>
+                          {Number(it.price) > 0 ? money(Number(it.price) * it.qty) : 'Pending quote'}
+                        </b>
+                      </div>
+                    ))}
+                  </div>
+                  {lastOrderSnapshot && (
+                    <>
+                      <div className="summary-line num-tabular">
+                        <span>Subtotal</span>
+                        <b>{money(lastOrderSnapshot.subtotal)}</b>
+                      </div>
+                      {lastOrderSnapshot.discount > 0 && (
+                        <div className="summary-line num-tabular">
+                          <span>Discount</span>
+                          <b>−{money(lastOrderSnapshot.discount)}</b>
+                        </div>
+                      )}
+                      <div className="summary-line num-tabular">
+                        <span>GST (5%)</span>
+                        <b>{money(lastOrderSnapshot.gstTax)}</b>
+                      </div>
+                      <div className="summary-line num-tabular">
+                        <span>Delivery</span>
+                        <b>{lastOrderSnapshot.deliveryFee === 0 ? 'Free' : money(lastOrderSnapshot.deliveryFee)}</b>
+                      </div>
+                    </>
+                  )}
+                  <div className="summary-total num-tabular">
+                    <span>Total Paid</span>
+                    <b>
+                      {lastOrder?.unpricedCount > 0
+                        ? 'Pending quote'
+                        : money(lastOrder?.total || 0)}
+                    </b>
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  data-testid="confirmation-view-orders"
+                  onClick={() => go(mode === 'B2B' ? 'Orders & invoices' : 'My Orders')}
+                >
+                  View Order Details
+                </button>
+                <button
+                  type="button"
+                  className="btn light"
+                  data-testid="confirmation-continue-shopping"
+                  onClick={() => go(mode === 'B2B' ? 'Wholesale catalogue' : 'Explore')}
+                >
+                  Continue Shopping
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function OrdersPage({
+  orders,
+  setOrders,
+  mode,
+  go,
+  onReorder,
+  pushNotification,
+  setToast,
+}) {
+  const [tab, setTab] = useState('All Orders');
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState(CANCEL_REASONS[0]);
+  const [cancelNote, setCancelNote] = useState('');
+  const [returnTarget, setReturnTarget] = useState(null);
+  const [returnReason, setReturnReason] = useState(RETURN_REASONS[0]);
+  const [returnEvidence, setReturnEvidence] = useState('');
+
+  const selectedOrder = orders.find((o) => o.id === selectedOrderId) || null;
+
+  const updateOrder = (id, patch) => {
+    const next = orders.map((o) => (o.id === id ? { ...o, ...patch } : o));
+    setOrders(next);
+    localStorage.setItem('blendsy-orders', JSON.stringify(next));
+  };
+
+  const getCategoryTab = (o) => {
+    if (o.cancelled) return 'Cancelled';
+    if (o.returnStatus) return 'Returned / Refunded';
+    if (o.paymentState === 'To Pay') return 'To Pay';
+    const st = o.trackingStep ?? 1;
+    if (st >= 6) return 'Delivered';
+    if (st >= 4) return 'Shipped';
+    return 'Processing';
+  };
+
+  const filteredOrders = orders.filter((o) =>
+    tab === 'All Orders' ? true : getCategoryTab(o) === tab
+  );
+
+  const advanceTracking = (order) => {
+    const cur = typeof order.trackingStep === 'number' ? order.trackingStep : 1;
+    if (cur >= TRACKING_STAGES.length - 1) return;
+    const nextStep = cur + 1;
+    const stageName = TRACKING_STAGES[nextStep];
+    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    updateOrder(order.id, {
+      trackingStep: nextStep,
+      deliveryStatus: stageName,
+      timestamps: { ...(order.timestamps || {}), [nextStep]: `${order.date} ${now}` },
+    });
+    pushNotification?.(`Order ${order.id}: ${stageName}`);
+    setToast(`Simulated tracking updated: ${stageName}`);
+  };
+
+  const confirmCancel = () => {
+    if (!cancelTarget) return;
+    if ((cancelTarget.trackingStep || 0) >= 4) {
+      setToast('Shipped or delivered orders cannot be cancelled here. Contact support.');
+      setCancelTarget(null);
+      return;
+    }
+    const refundStatus =
+      cancelTarget.paymentMethod === 'Cash on Delivery'
+        ? 'No refund needed (COD)'
+        : 'Refund Initiated (Demo)';
+    updateOrder(cancelTarget.id, {
+      cancelled: true,
+      cancelReason,
+      cancelNote,
+      refundStatus,
+      deliveryStatus: 'Cancelled',
+      status: 'Cancelled by customer',
+    });
+    pushNotification?.(`Order ${cancelTarget.id} cancelled (${refundStatus}).`);
+    setToast(`Order ${cancelTarget.id} cancelled.`);
+    setCancelTarget(null);
+    setCancelNote('');
+  };
+
+  const confirmReturn = () => {
+    if (!returnTarget) return;
+    updateOrder(returnTarget.id, {
+      returnStatus: 'Return Requested',
+      returnReason,
+      returnEvidence,
+      refundStatus: 'Pending Quality Check',
+      deliveryStatus: 'Return Requested',
+    });
+    pushNotification?.(`Return requested for order ${returnTarget.id}.`);
+    setToast(`Return request submitted for ${returnTarget.id}.`);
+    setReturnTarget(null);
+  };
+
+  const downloadInvoice = (order) => {
+    const lines = [
+      `BLENDSY — ORDER INVOICE (DEMO)`,
+      `Order ID: ${order.id}`,
+      `Date: ${order.date}`,
+      `Payment Method: ${order.paymentMethod || 'Demo'}`,
+      `Status: ${order.status}`,
+      `----------------------------------------`,
+      ...order.items.map(
+        (it) =>
+          `${it.name} x ${it.qty} (${it.unit || '100 g'}) - ${
+            Number(it.price) > 0 ? money(it.price * it.qty) : 'Pending quote'
+          }`
+      ),
+      `----------------------------------------`,
+      `Total: ${order.unpricedCount > 0 ? 'Pending confirmation' : money(order.total)}`,
+    ].join('\n');
+    const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `blendsy-invoice-${order.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setToast('Invoice downloaded.');
+  };
+
+  const copyOrderId = (id) => {
+    navigator.clipboard?.writeText(id).catch(() => {});
+    setToast(`Copied Order ID ${id}`);
+  };
+
+  if (selectedOrder) {
+    const stepIdx =
+      typeof selectedOrder.trackingStep === 'number' ? selectedOrder.trackingStep : 1;
+    return (
+      <>
+        <button
+          type="button"
+          className="back-link"
+          onClick={() => setSelectedOrderId(null)}
+        >
+          ← Back to My Orders
+        </button>
+        <PageIntro
+          eyebrow={`ORDER ${selectedOrder.id}`}
+          title={
+            selectedOrder.cancelled
+              ? 'Order Cancelled'
+              : selectedOrder.returnStatus || selectedOrder.deliveryStatus || 'Order Placed'
+          }
+          desc={`Placed on ${selectedOrder.date} · Expected delivery: ${
+            selectedOrder.expectedDelivery || '3–5 business days'
+          }`}
+          action={
+            <button
+              type="button"
+              className="btn light sm"
+              onClick={() => copyOrderId(selectedOrder.id)}
+            >
+              <Copy size={14} /> Copy Order ID
+            </button>
+          }
+        />
+
+        <div className="security-banner" style={{ marginBottom: 20 }}>
+          <AnimatedIcon
+            src={
+              stepIdx === TRACKING_STAGES.length - 1
+                ? '/animated icon/delivered.mp4'
+                : '/animated icon/trackorder.mp4'
+            }
+            fallback={Truck}
+            size={28}
+            active
+          />
+          <span>
+            <b>Simulated Tracking (Demo):</b> Live courier API is not connected. Advance stages
+            below to test the full 7-step timeline.
+          </span>
+          {!selectedOrder.cancelled && stepIdx < TRACKING_STAGES.length - 1 && (
+            <button
+              type="button"
+              className="btn light sm"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => advanceTracking(selectedOrder)}
+            >
+              Simulate next stage
+            </button>
+          )}
+        </div>
+
+        {/* 7-Stage Visual Tracking Timeline */}
+        <div className="form-card" style={{ maxWidth: '100%', marginBottom: 24 }}>
+          <h3>Shipment Tracking Timeline</h3>
+          <div className="tracking-timeline">
+            {TRACKING_STAGES.map((stage, i) => {
+              const reached = !selectedOrder.cancelled && i <= stepIdx;
+              const isActive = !selectedOrder.cancelled && i === stepIdx;
+              const ts = selectedOrder.timestamps?.[i] || (i <= 1 ? selectedOrder.date : '');
+              return (
+                <div
+                  key={stage}
+                  className={`timeline-step ${reached ? 'reached' : ''} ${
+                    isActive ? 'current' : ''
+                  }`}
+                >
+                  <div className="timeline-dot">{reached ? <Check size={12} /> : i + 1}</div>
+                  <span>{stage}</span>
+                  {ts && <small className="muted tiny num-tabular">{ts}</small>}
+                </div>
+              );
+            })}
+          </div>
+          {selectedOrder.refundStatus && (
+            <div className="security-banner" style={{ marginTop: 16, marginBottom: 0 }}>
+              <span>
+                Refund status: <b>{selectedOrder.refundStatus}</b>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="form-card" style={{ maxWidth: '100%' }}>
+          <h3>Order Details &amp; Actions</h3>
+          <div className="order-items-table">
+            {selectedOrder.items.map((it, idx) => (
+              <div className="order-item-row" key={idx}>
+                <ProductArt product={it} />
+                <div>
+                  <b>{it.name}</b>
+                  <span className="muted tiny" style={{ display: 'block' }}>
+                    Qty: <span className="num-tabular">{it.qty}</span> · {it.unit || '100 g'}
+                    {it.creatorName ? ` · Seller: ${it.creatorName}` : ' · Seller: Blendsy'}
+                  </span>
+                </div>
+                <b className="num-tabular" style={{ marginLeft: 'auto' }}>
+                  {Number(it.price) > 0 ? money(it.price * it.qty) : 'Pending quote'}
+                </b>
+              </div>
+            ))}
+          </div>
+
+          {selectedOrder.delivery && (
+            <p className="muted tiny" style={{ marginTop: 14 }}>
+              Delivery address: {selectedOrder.delivery.name}, {selectedOrder.delivery.address},{' '}
+              {selectedOrder.delivery.city} – {selectedOrder.delivery.pin} · Payment:{' '}
+              {selectedOrder.paymentMethod}
+            </p>
+          )}
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
+            <button type="button" className="btn primary" onClick={() => onReorder(selectedOrder)}>
+              <RotateCcw size={15} /> Buy Again
+            </button>
+            <button
+              type="button"
+              className="btn light"
+              onClick={() => downloadInvoice(selectedOrder)}
+            >
+              <Download size={15} /> Download Invoice
+            </button>
+            {!selectedOrder.cancelled && stepIdx < 4 && (
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => setCancelTarget(selectedOrder)}
+              >
+                <XCircle size={15} /> Cancel Order
+              </button>
+            )}
+            {!selectedOrder.cancelled &&
+              stepIdx === TRACKING_STAGES.length - 1 &&
+              !selectedOrder.returnStatus && (
+                <button
+                  type="button"
+                  className="btn light"
+                  onClick={() => setReturnTarget(selectedOrder)}
+                >
+                  Request Return / Refund
+                </button>
+              )}
+            <button
+              type="button"
+              className="btn light"
+              onClick={() => go('Help & support')}
+            >
+              <MessageCircle size={15} /> Contact Support
+            </button>
+          </div>
+        </div>
+
+        {/* Cancel Modal */}
+        {cancelTarget && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Cancel Order">
+            <div className="modal-card">
+              <h3>Cancel Order {cancelTarget.id}</h3>
+              <p className="muted tiny">Select a reason for cancellation:</p>
+              <div className="field" style={{ marginBottom: 12 }}>
+                <label>Reason</label>
+                <select
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                >
+                  {CANCEL_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Additional notes (optional)</label>
+                <textarea
+                  rows="2"
+                  value={cancelNote}
+                  onChange={(e) => setCancelNote(e.target.value)}
+                />
+              </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn light"
+                  onClick={() => setCancelTarget(null)}
+                >
+                  Keep order
+                </button>
+                <button type="button" className="btn primary" onClick={confirmCancel}>
+                  Confirm cancellation
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Return Modal */}
+        {returnTarget && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Return Request">
+            <div className="modal-card">
+              <h3>Return / Refund Request · {returnTarget.id}</h3>
+              <div className="field" style={{ margin: '12px 0' }}>
+                <label>Return reason</label>
+                <select
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                >
+                  {RETURN_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Photo evidence (optional)</label>
+                <label className="upload-btn">
+                  <ImagePlus size={15} /> {returnEvidence ? 'Photo attached' : 'Upload photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => setReturnEvidence(e.target.files?.[0]?.name || '')}
+                  />
+                </label>
+              </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn light"
+                  onClick={() => setReturnTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button type="button" className="btn primary" onClick={confirmReturn}>
+                  Submit return request
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageIntro
+        eyebrow="ORDER MANAGEMENT"
+        title="My Orders"
+        desc="Clear status tracking, instant invoice downloads, cancellations, returns and Buy Again."
+      />
+
+      <div className="chips" style={{ marginBottom: 20 }}>
+        {[
+          'All Orders',
+          'To Pay',
+          'Processing',
+          'Shipped',
+          'Delivered',
+          'Cancelled',
+          'Returned / Refunded',
+        ].map((t) => (
+          <button
+            type="button"
+            key={t}
+            className={tab === t ? 'chip active' : 'chip'}
+            onClick={() => setTab(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {filteredOrders.length ? (
+        <div className="orders-list">
+          {filteredOrders.map((o) => {
+            const firstItem = o.items[0];
+            return (
+              <article className="order-card" key={o.id}>
+                <div className="order-card-main">
+                  <div className="order-thumb">
+                    <ProductArt product={firstItem} />
+                  </div>
+                  <div>
+                    <span className="eyebrow num-tabular">{o.id}</span>
+                    <h3>
+                      {firstItem?.name}
+                      {o.items.length > 1 ? ` + ${o.items.length - 1} more` : ''}
+                    </h3>
+                    <span className="muted tiny num-tabular">
+                      {firstItem?.unit || '100 g'} · Qty: {o.items.reduce((s, x) => s + x.qty, 0)}{' '}
+                      · Placed {o.date} · {o.unpricedCount > 0 ? 'Pending price' : money(o.total)}
+                    </span>
+                    <div className="order-badges">
+                      <span className="pill-badge">{o.paymentStatus || 'Sandbox'}</span>
+                      <span className="status">
+                        {o.deliveryStatus || TRACKING_STAGES[o.trackingStep || 1]}
+                      </span>
+                      {o.expectedDelivery && !o.cancelled && (
+                        <span className="muted tiny num-tabular">
+                          Est: {o.expectedDelivery}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="order-actions">
+                  <button
+                    type="button"
+                    className="btn primary sm"
+                    onClick={() => setSelectedOrderId(o.id)}
+                  >
+                    <PackageCheck size={14} /> Track &amp; details
+                  </button>
+                  <button type="button" className="btn light sm" onClick={() => onReorder(o)}>
+                    <RotateCcw size={13} /> Buy Again
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <Empty
+          title="No orders in this category"
+          desc="Your next favourite blend is waiting to be discovered."
+          action="Explore blends"
+          onAction={() => go(mode === 'B2B' ? 'Wholesale catalogue' : 'Explore')}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,635 @@
+{
+  "overflow": {
+    "Home-320px": {
+      "overflow": false,
+      "scrollWidth": 320,
+      "innerWidth": 320
+    },
+    "Home-360px": {
+      "overflow": false,
+      "scrollWidth": 360,
+      "innerWidth": 360
+    },
+    "Home-375px": {
+      "overflow": false,
+      "scrollWidth": 375,
+      "innerWidth": 375
+    },
+    "Home-390px": {
+      "overflow": false,
+      "scrollWidth": 390,
+      "innerWidth": 390
+    },
+    "Home-414px": {
+      "overflow": false,
+      "scrollWidth": 414,
+      "innerWidth": 414
+    },
+    "Home-430px": {
+      "overflow": false,
+      "scrollWidth": 430,
+      "innerWidth": 430
+    },
+    "Home-768px": {
+      "overflow": false,
+      "scrollWidth": 768,
+      "innerWidth": 768
+    },
+    "Home-1024px": {
+      "overflow": false,
+      "scrollWidth": 1024,
+      "innerWidth": 1024
+    },
+    "Home-1280px": {
+      "overflow": false,
+      "scrollWidth": 1280,
+      "innerWidth": 1280
+    },
+    "Home-1440px": {
+      "overflow": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440
+    }
+  },
+  "mobileCategoryCols": {
+    "320px": 2,
+    "360px": 3,
+    "375px": 3,
+    "390px": 3,
+    "414px": 3,
+    "430px": 3,
+    "768px": 3,
+    "1024px": 3,
+    "1280px": 6,
+    "1440px": 6
+  },
+  "brokenImages": [
+    {
+      "page": "Home-320px",
+      "broken": [
+        {
+          "src": "/products/image-14.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/happy-creators-hero.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 0
+        }
+      ]
+    },
+    {
+      "page": "Home-360px",
+      "broken": [
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-375px",
+      "broken": [
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-390px",
+      "broken": [
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-414px",
+      "broken": [
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-430px",
+      "broken": [
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-768px",
+      "broken": [
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-1024px",
+      "broken": [
+        {
+          "src": "/products/turmeric powder.png",
+          "complete": false,
+          "naturalWidth": 2400
+        },
+        {
+          "src": "/products/elachim-transparent-background_1085577-59732.jpg",
+          "complete": false,
+          "naturalWidth": 2000
+        },
+        {
+          "src": "/products/image-9.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-1280px",
+      "broken": [
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    },
+    {
+      "page": "Home-1440px",
+      "broken": [
+        {
+          "src": "/products/image-10.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-11.jpg",
+          "complete": false,
+          "naturalWidth": 612
+        },
+        {
+          "src": "/products/image-19.jpg",
+          "complete": false,
+          "naturalWidth": 1600
+        }
+      ]
+    }
+  ],
+  "duplicateIds": {},
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "pageErrors": [],
+  "failedLocalRequests": [
+    "http://localhost:4173/animated%20icon/signinregister.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/signinregister.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/products/image-19.jpg (net::ERR_ABORTED)",
+    "http://localhost:4173/products/image-11.jpg (net::ERR_ABORTED)",
+    "http://localhost:4173/products/image-10.jpg (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/blendsy-hero.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/blend%20lab.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/cart.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/cart.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/bulk%20order.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/blend%20lab.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/cart.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/bulk%20order.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/request%20quote.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/private%20label.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/request%20quote.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/private%20label.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/bulk%20order.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/cart.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/reward.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/blend%20lab.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/home.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/cart.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/bulk%20order.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/blend%20lab.mp4 (net::ERR_ABORTED)",
+    "http://localhost:4173/animated%20icon/private%20label.mp4 (net::ERR_ABORTED)"
+  ],
+  "failedExternalRequests": [
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap (net::ERR_NAME_NOT_RESOLVED)",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js (net::ERR_NAME_NOT_RESOLVED)",
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap (net::ERR_NAME_NOT_RESOLVED)"
+  ],
+  "calculations": {
+    "BlendLab-390px": {
+      "calcText": "Aroma-Lock Stand-Up Pouch · Total: ₹205",
+      "totText": "Total weight10 gBulk volume26 mlJar 9% full"
+    },
+    "BlendLab-1280px": {
+      "calcText": "Aroma-Lock Stand-Up Pouch · Total: ₹211",
+      "totText": "Total weight20 gBulk volume53 mlJar 18% full"
+    }
+  },
+  "screenshots": [
+    "home-360px.png",
+    "home-390px.png",
+    "home-430px.png",
+    "home-768px.png",
+    "home-1280px.png",
+    "blend-lab-s1-390px.png",
+    "blend-lab-s2-390px.png",
+    "blend-lab-s3-390px.png",
+    "checkout-390px.png",
+    "b2b-inventory-390px.png",
+    "blend-lab-s1-1280px.png",
+    "blend-lab-s2-1280px.png",
+    "blend-lab-s3-1280px.png",
+    "b2b-inventory-1280px.png"
+  ]
+}

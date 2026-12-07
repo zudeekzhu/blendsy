@@ -10422,4 +10422,9 @@ body,
   .summary-card .btn.primary {
     min-height: 44px;
   }
+
+  /* Hide site footer completely on mobile */
+  footer.footer {
+    display: none !important;
+  }
 }

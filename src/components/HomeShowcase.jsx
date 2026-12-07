@@ -59,6 +59,46 @@ const showcaseSlides = [
     actionPage: 'Blend Lab',
     ctaLabel: 'Open Blend Lab',
   },
+  {
+    id: 'dec07-banner-1',
+    eyebrow: 'BLENDSY COLLECTION',
+    title: 'Freshly Stone-Milled Spices',
+    subtitle: 'Single-origin Indian harvests crafted in small batches.',
+    video: '/home page bar animation/Untitled - December 07, 2026 at 10.24.10-1.mp4',
+    poster: '/products/turmeric powder.png',
+    actionPage: 'Explore',
+    ctaLabel: 'Explore Spices',
+  },
+  {
+    id: 'dec07-banner-2',
+    eyebrow: 'AROMA LOCKED',
+    title: 'Pure Flavours, Sealed Fresh',
+    subtitle: 'Discover signature masalas and everyday kitchen essentials.',
+    video: '/home page bar animation/Untitled - December 07, 2026 at 10.24.10-2.mp4',
+    poster: '/products/belndsy pouch.jpeg',
+    actionPage: 'Explore',
+    ctaLabel: 'Shop Now',
+  },
+  {
+    id: 'dec07-banner-3',
+    eyebrow: 'FEATURED SHOWCASE',
+    title: 'Blendsy Signature Series',
+    subtitle: 'Curated spice jars and heritage regional blends.',
+    video: '',
+    poster: '/home page bar animation/Untitled - December 07, 2026 at 10.24.10-3.png',
+    actionPage: 'Explore',
+    ctaLabel: 'View Collection',
+  },
+  {
+    id: 'dec07-banner-4',
+    eyebrow: 'CUSTOM BLENDING',
+    title: 'Make Flavour Unmistakably Yours',
+    subtitle: 'Explore whole spices, regional masalas, or build your own blend.',
+    video: '/home page bar animation/Untitled - December 07, 2026 at 10.24.10-4.mp4',
+    poster: '/products/image-12.jpg',
+    actionPage: 'Blend Lab',
+    ctaLabel: 'Open Blend Lab',
+  },
 ];
 
 const freshGalleryHighlights = [
@@ -139,6 +179,8 @@ export function HomeShowcase({
   const d2cPromoBanner = liveBanners.find((b) => b.portal === 'D2C' && b.placement === 'd2c_promo_strip');
   const d2cTrendingBanner = liveBanners.find((b) => b.portal === 'D2C' && b.placement === 'd2c_trending');
   const d2cCampaignBanner = liveBanners.find((b) => b.portal === 'D2C' && b.placement === 'd2c_campaign');
+  const d2cCategoryBanner = liveBanners.find((b) => b.portal === 'D2C' && b.placement === 'd2c_category');
+  const d2cEditorialBanner = liveBanners.find((b) => b.portal === 'D2C' && b.placement === 'd2c_editorial');
   const d2cTrending = liveCollections.find((c) => (c.portal === 'D2C' || c.portal === 'BOTH') && c.items?.length > 0);
 
   useEffect(() => {
@@ -167,7 +209,7 @@ export function HomeShowcase({
     if (paused || reducedMotion) return undefined;
     const timer = window.setInterval(() => {
       setSlideIdx((i) => (i + 1) % showcaseSlides.length);
-    }, 5500);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, [paused, reducedMotion]);
 
@@ -470,6 +512,54 @@ export function HomeShowcase({
         </div>
       </section>
 
+      {/* LIVE ADMIN-MANAGED D2C CATEGORY BANNER (d2c_category) */}
+      {d2cCategoryBanner && (
+        <section
+          data-placement="d2c_category"
+          className={`live-studio-banner ${
+            d2cCategoryBanner.desktop_image || d2cCategoryBanner.video_url ? 'has-media' : ''
+          }`}
+          style={{
+            background: d2cCategoryBanner.bg_color || '#263C32',
+            color: (d2cCategoryBanner.bg_color || '').toLowerCase() === '#f8f5ef' ? '#29201D' : '#FFFFFF',
+          }}
+        >
+          <div className="live-studio-copy">
+            <h2>{d2cCategoryBanner.title}</h2>
+            {d2cCategoryBanner.subtitle && <p>{d2cCategoryBanner.subtitle}</p>}
+            {d2cCategoryBanner.cta_text && (
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => {
+                  trackEvent?.('banner_click', 'banner', d2cCategoryBanner.id);
+                  go(d2cCategoryBanner.cta_target || 'Explore');
+                }}
+              >
+                {d2cCategoryBanner.cta_text}
+              </button>
+            )}
+          </div>
+          {(d2cCategoryBanner.video_url || d2cCategoryBanner.desktop_image) && (
+            <div className="live-studio-media">
+              {d2cCategoryBanner.video_url ? (
+                <SafeVideoBanner
+                  src={d2cCategoryBanner.video_url}
+                  poster={d2cCategoryBanner.desktop_image || '/products/image-14.jpg'}
+                  alt={d2cCategoryBanner.alt_text || d2cCategoryBanner.title}
+                />
+              ) : (
+                <img
+                  src={d2cCategoryBanner.desktop_image}
+                  alt={d2cCategoryBanner.alt_text || d2cCategoryBanner.title}
+                  style={{ objectPosition: d2cCategoryBanner.image_position || 'center' }}
+                />
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* LIVE ADMIN-MANAGED D2C PROMOTIONAL BANNER (d2c_promo_strip) */}
       {d2cPromoBanner && (
         <section
@@ -769,6 +859,54 @@ export function HomeShowcase({
           ))}
         </div>
       </section>
+
+      {/* LIVE ADMIN-MANAGED D2C EDITORIAL BANNER (d2c_editorial) */}
+      {d2cEditorialBanner && (
+        <section
+          data-placement="d2c_editorial"
+          className={`live-studio-banner ${
+            d2cEditorialBanner.desktop_image || d2cEditorialBanner.video_url ? 'has-media' : ''
+          }`}
+          style={{
+            background: d2cEditorialBanner.bg_color || '#633D2D',
+            color: (d2cEditorialBanner.bg_color || '').toLowerCase() === '#f8f5ef' ? '#29201D' : '#FFFFFF',
+          }}
+        >
+          <div className="live-studio-copy">
+            <h2>{d2cEditorialBanner.title}</h2>
+            {d2cEditorialBanner.subtitle && <p>{d2cEditorialBanner.subtitle}</p>}
+            {d2cEditorialBanner.cta_text && (
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => {
+                  trackEvent?.('banner_click', 'banner', d2cEditorialBanner.id);
+                  go(d2cEditorialBanner.cta_target || 'Fresh Gallery');
+                }}
+              >
+                {d2cEditorialBanner.cta_text}
+              </button>
+            )}
+          </div>
+          {(d2cEditorialBanner.video_url || d2cEditorialBanner.desktop_image) && (
+            <div className="live-studio-media">
+              {d2cEditorialBanner.video_url ? (
+                <SafeVideoBanner
+                  src={d2cEditorialBanner.video_url}
+                  poster={d2cEditorialBanner.desktop_image || '/products/image-11.jpg'}
+                  alt={d2cEditorialBanner.alt_text || d2cEditorialBanner.title}
+                />
+              ) : (
+                <img
+                  src={d2cEditorialBanner.desktop_image}
+                  alt={d2cEditorialBanner.alt_text || d2cEditorialBanner.title}
+                  style={{ objectPosition: d2cEditorialBanner.image_position || 'center' }}
+                />
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 7. FRESH GALLERY — FARM TO JAR JOURNEY */}
       <section className="home-section" aria-label="Fresh Gallery Farm to Jar">

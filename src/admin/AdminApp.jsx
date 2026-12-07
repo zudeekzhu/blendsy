@@ -187,6 +187,29 @@ function AdminLoginScreen({ onLoggedIn, initialMode = 'admin' }) {
       }
       onLoggedIn(res.admin, mode);
     } catch (err) {
+      if (err?.status === 404 || err?.status === 405 || err?.isStaticPreview) {
+        const staticAdmin = {
+          id: 'adm-demo',
+          name: mode === 'staff' ? 'Blendsy Demo Staff' : 'Blendsy Demo Admin',
+          email: identifier.trim() || 'admin@blendsy.in',
+          role: 'super_admin',
+          isSuperAdmin: true,
+          isStaff: false,
+          staticPreview: true,
+          permissions: { all: { view: true, edit: true } },
+        };
+        try {
+          sessionStorage.setItem('blendsy_tab_verified', '1');
+          sessionStorage.setItem(
+            'blendsy_static_demo_session',
+            JSON.stringify({ authenticated: true, demoMode: true, accountType: 'admin', redirectTo: '/admin/dashboard', admin: staticAdmin }),
+          );
+        } catch {
+          // ignore
+        }
+        onLoggedIn(staticAdmin, mode);
+        return;
+      }
       setError(err.message || 'Authentication failed.');
     } finally {
       setLoading(false);
@@ -324,6 +347,16 @@ export function AdminApp({ onGlobalLogout, initialAdmin = null } = {}) {
   }, [toast]);
 
   useEffect(() => {
+    if (initialAdmin?.staticPreview) {
+      setAdmin(initialAdmin);
+      const curPath = window.location.pathname;
+      if (curPath === '/admin' || curPath === '/admin/' || curPath === '/admin/login' || curPath === '/admin/staff-login') {
+        window.history.replaceState({}, '', '/admin/dashboard');
+        setRoute('/admin/dashboard');
+      }
+      setChecking(false);
+      return;
+    }
     adminFetch('/api/admin/auth/me')
       .then((res) => {
         const u = res.admin;
@@ -340,7 +373,11 @@ export function AdminApp({ onGlobalLogout, initialAdmin = null } = {}) {
             .catch(() => { });
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        if (initialAdmin && (err?.status === 404 || err?.isStaticPreview)) {
+          setAdmin({ ...initialAdmin, isSuperAdmin: true, role: 'super_admin', staticPreview: true });
+          return;
+        }
         setAdmin(null);
         const curPath = window.location.pathname;
         if (curPath !== '/admin/login' && curPath !== '/admin/staff-login') {

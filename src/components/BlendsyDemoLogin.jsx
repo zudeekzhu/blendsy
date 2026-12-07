@@ -82,8 +82,11 @@ export function BlendsyDemoLogin({ onAuthenticated, guestCart = [], guestWishlis
             id: 'adm-demo',
             name: 'Blendsy Demo Admin',
             email: assignedEmail,
-            role: 'Super Admin',
-            permissions: ['all'],
+            role: 'super_admin',
+            isSuperAdmin: true,
+            isStaff: false,
+            staticPreview: true,
+            permissions: { all: { view: true, edit: true } },
           },
         });
       } else if (role === 'creator') {

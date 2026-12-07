@@ -558,7 +558,7 @@ export function CartAndCheckout({
         {[
           { num: 1, label: '1. Address' },
           { num: 2, label: '2. Payment' },
-          { num: 3, label: '3. Order Confirmation' },
+          { num: 3, label: '3. Confirmation' },
         ].map(({ num, label }) => {
           const canJumpBack = num === 1 && step === 2 && !submitting;
           return (
@@ -574,7 +574,7 @@ export function CartAndCheckout({
               }`}
               style={{
                 cursor: canJumpBack ? 'pointer' : 'default',
-                font: 'inherit',
+                fontFamily: 'inherit',
                 textAlign: 'center',
               }}
               data-testid={`checkout-step-${num}`}

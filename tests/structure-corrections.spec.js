@@ -115,7 +115,7 @@ test.describe('BLENDSY — Application Structure Corrections Verification', () =
     expect((await steps.allTextContents()).map((s) => s.trim())).toEqual([
       '1. Address',
       '2. Payment',
-      '3. Order Confirmation',
+      '3. Confirmation',
     ]);
 
     // STEP 1: Fill & save address

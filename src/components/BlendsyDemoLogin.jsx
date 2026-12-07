@@ -72,6 +72,47 @@ export function BlendsyDemoLogin({ onAuthenticated, guestCart = [], guestWishlis
     setPassword('••••••••••••');
     setLoadingRole(role);
 
+    const enterStaticDemo = () => {
+      if (role === 'admin') {
+        onAuthenticated({
+          accountType: 'admin',
+          staticPreview: true,
+          redirectTo: '/admin/dashboard',
+          admin: {
+            id: 'adm-demo',
+            name: 'Blendsy Demo Admin',
+            email: assignedEmail,
+            role: 'Super Admin',
+            permissions: ['all'],
+          },
+        });
+      } else if (role === 'creator') {
+        onAuthenticated({
+          id: 'usr-demo-creator',
+          name: 'Chef Meera (Demo Creator)',
+          email: assignedEmail,
+          phone: '9800000102',
+          role: 'creator',
+          isVerifiedCreator: true,
+          creatorHandle: '@chefmeera',
+          accountType: 'creator',
+          staticPreview: true,
+          redirectTo: '/creator',
+        });
+      } else {
+        onAuthenticated({
+          id: 'usr-static-demo',
+          name: 'Ananya (Demo Customer)',
+          email: assignedEmail,
+          phone: '9800000103',
+          role: 'customer',
+          accountType: 'customer',
+          staticPreview: true,
+          redirectTo: '/',
+        });
+      }
+    };
+
     try {
       const res = await fetch('/api/auth/demo-login', {
         method: 'POST',
@@ -79,6 +120,11 @@ export function BlendsyDemoLogin({ onAuthenticated, guestCart = [], guestWishlis
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role, guestCart, guestWishlist }),
       });
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.status === 404 || res.status === 405 || !ct.includes('application/json')) {
+        enterStaticDemo();
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not start demo session.');
 
@@ -97,6 +143,10 @@ export function BlendsyDemoLogin({ onAuthenticated, guestCart = [], guestWishlis
         });
       }
     } catch (err) {
+      if (err instanceof TypeError) {
+        enterStaticDemo();
+        return;
+      }
       setError(err.message || 'Demo login failed.');
       setLoadingRole('');
     }

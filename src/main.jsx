@@ -2097,23 +2097,25 @@ function RootPortalSwitch() {
         const r = await fetch('/api/auth/session', { credentials: 'same-origin' });
         const ct = (r.headers.get('content-type') || '').toLowerCase();
         if (r.ok && ct.includes('application/json')) return await r.json();
-        // If deployed as a frontend-only static preview (no /api backend present), open directly on Home
+        // If deployed as a frontend-only static preview (no /api backend present),
+        // show the Blendsy Demo Account Gateway (Admin / Creator / User) and restore chosen role on refresh
         if (r.status === 404 || !ct.includes('application/json')) {
-          try { sessionStorage.setItem('blendsy_tab_verified', '1'); } catch {}
-          setForceLoginPrompt(false);
+          try {
+            const savedStatic = sessionStorage.getItem('blendsy_static_demo_session');
+            if (savedStatic) {
+              const parsed = JSON.parse(savedStatic);
+              if (parsed && parsed.authenticated) {
+                setForceLoginPrompt(false);
+                return { ...parsed, demoMode: true, staticPreview: true };
+              }
+            }
+          } catch {
+            // ignore
+          }
           return {
-            authenticated: true,
-            accountType: 'customer',
-            demoMode: false,
+            authenticated: false,
+            demoMode: true,
             staticPreview: true,
-            redirectTo: '/',
-            user: {
-              id: 'usr-static-demo',
-              name: 'Ananya (Demo Customer)',
-              email: 'demo.user@blendsy.in',
-              phone: '9800000103',
-              role: 'customer',
-            },
           };
         }
         const adm = await fetch('/api/admin/auth/me', { credentials: 'same-origin' });
@@ -2188,6 +2190,7 @@ function RootPortalSwitch() {
     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => { });
     try {
       sessionStorage.removeItem('blendsy_tab_verified');
+      sessionStorage.removeItem('blendsy_static_demo_session');
     } catch {
       // ignore
     }
@@ -2226,26 +2229,36 @@ function RootPortalSwitch() {
       if (payload.accountType === 'admin') {
         const dest = payload.redirectTo || '/admin/dashboard';
         window.history.pushState({}, '', dest);
-        setSession({ authenticated: true, demoMode, accountType: 'admin', redirectTo: dest, admin: payload.admin });
+        const nextSess = { authenticated: true, demoMode, accountType: 'admin', redirectTo: dest, admin: payload.admin };
+        if (payload.staticPreview) {
+          try { sessionStorage.setItem('blendsy_static_demo_session', JSON.stringify(nextSess)); } catch {}
+        }
+        setSession(nextSess);
         return;
       }
       const cleanUser = { ...payload };
       const synced = cleanUser.syncedState;
+      const isStatic = Boolean(cleanUser.staticPreview);
       delete cleanUser.syncedState;
+      delete cleanUser.staticPreview;
       localStorage.setItem('blendsy-current-user', JSON.stringify(cleanUser));
       const acctType = payload.accountType || (cleanUser.isVerifiedCreator ? 'creator' : cleanUser.role === 'b2b' ? 'b2b' : 'customer');
       const keepFreshGallery = window.location.pathname.startsWith('/fresh-gallery');
       const dest = acctType === 'creator' ? '/creator' : keepFreshGallery ? '/fresh-gallery' : '/';
       localStorage.setItem('blendsy-mode', acctType === 'creator' ? 'CREATOR' : acctType === 'b2b' ? 'B2B' : 'D2C');
       window.history.pushState({}, '', dest);
-      setSession({
+      const nextSess = {
         authenticated: true,
         demoMode,
         accountType: acctType,
         redirectTo: dest,
         user: cleanUser,
         state: synced,
-      });
+      };
+      if (isStatic) {
+        try { sessionStorage.setItem('blendsy_static_demo_session', JSON.stringify(nextSess)); } catch {}
+      }
+      setSession(nextSess);
     };
 
     if (demoMode) {

@@ -8325,12 +8325,32 @@ th,
 }
 
 @media (max-width: 820px) {
+  .demo-login-shell {
+    align-items: start;
+    padding: 20px 14px 32px;
+  }
+
+  .demo-login-container {
+    gap: 18px;
+  }
+
+  .demo-login-logo .logo img {
+    width: 132px;
+  }
+
   .demo-cards-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .demo-exp-card {
+    padding: 18px 16px;
   }
 
   .demo-cred-bar {
     grid-template-columns: 1fr;
+    padding: 12px 14px;
+    gap: 10px;
   }
 }
 

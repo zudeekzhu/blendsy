@@ -82,9 +82,49 @@ function buildStaticFallback(path) {
     };
   }
 
+  const totalRevenue = dailySeries.reduce((s, d) => s + d.revenue, 0);
+  const totalOrders = dailySeries.reduce((s, d) => s + d.orders, 0);
+  const monthlySeries = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, idx) => ({
+    month: m,
+    revenue: 115000 + ((idx * 19500) % 95000),
+    orders: 120 + ((idx * 17) % 85),
+  }));
+  const categoryRevenue = [
+    { category: 'Spice Blends', name: 'Spice Blends', revenue: Math.round(totalRevenue * 0.44), value: Math.round(totalRevenue * 0.44), orders: Math.round(totalOrders * 0.45) },
+    { category: 'Whole Spices', name: 'Whole Spices', revenue: Math.round(totalRevenue * 0.28), value: Math.round(totalRevenue * 0.28), orders: Math.round(totalOrders * 0.27) },
+    { category: 'Custom Blends', name: 'Custom Blends', revenue: Math.round(totalRevenue * 0.18), value: Math.round(totalRevenue * 0.18), orders: Math.round(totalOrders * 0.18) },
+    { category: 'Gift Boxes', name: 'Gift Boxes', revenue: Math.round(totalRevenue * 0.10), value: Math.round(totalRevenue * 0.10), orders: Math.round(totalOrders * 0.10) },
+  ];
+  const paymentMethodDist = [
+    { name: 'UPI', value: Math.round(totalRevenue * 0.58) },
+    { name: 'Card', value: Math.round(totalRevenue * 0.28) },
+    { name: 'NetBanking', value: Math.round(totalRevenue * 0.09) },
+    { name: 'COD', value: Math.round(totalRevenue * 0.05) },
+  ];
+  const geoSales = [
+    { city: 'Bengaluru', orders: 58, revenue: Math.round(totalRevenue * 0.31) },
+    { city: 'Mumbai', orders: 44, revenue: Math.round(totalRevenue * 0.24) },
+    { city: 'Kochi', orders: 36, revenue: Math.round(totalRevenue * 0.19) },
+    { city: 'Chennai', orders: 29, revenue: Math.round(totalRevenue * 0.15) },
+    { city: 'Hyderabad', orders: 23, revenue: Math.round(totalRevenue * 0.11) },
+  ];
+  const customerTable = recentOrders.map((o, i) => ({
+    id: `cust-${i + 1}`,
+    name: o.customer_name,
+    email: `${o.customer_name.toLowerCase().replace(/[^a-z]+/g, '.')}@blendsy.in`,
+    segment: i === 1 ? 'High-Value Customers' : i % 2 === 0 ? 'Repeat Buyers' : 'First-Time Buyers',
+    totalOrders: 2 + i * 2,
+    totalSpending: o.total * (2 + i),
+    lastPurchase: o.created_at.slice(0, 10),
+    status: 'Active',
+  }));
+
   if (clean === '/api/admin/bi') {
-    const totalRevenue = dailySeries.reduce((s, d) => s + d.revenue, 0);
-    const totalOrders = dailySeries.reduce((s, d) => s + d.orders, 0);
+    const grossSales = Math.round(totalRevenue * 1.07);
+    const discounts = Math.round(totalRevenue * 0.05);
+    const refunds = 1420;
+    const taxCollected = Math.round(totalRevenue * 0.05);
+    const shippingCharges = 3240;
     return {
       window: { startYmd: ymd(13), endYmd: ymd(0), days: 14 },
       overview: {
@@ -105,12 +145,22 @@ function buildStaticFallback(path) {
         pendingOrders: Math.round(totalOrders * 0.16),
         cancelledOrders: Math.max(1, Math.round(totalOrders * 0.06)),
         returnedOrders: 2,
-        refundAmount: 1420,
+        refundAmount: refunds,
         refundCount: 2,
+      },
+      financials: {
+        grossSales,
+        netSales: grossSales - discounts - refunds,
+        discounts,
+        refunds,
+        taxCollected,
+        shippingCharges,
+        cogsNote: 'Demo preview figures shown — live COGS and GST ledgers sync automatically when connected to the Blendsy API server.',
       },
       dailySales: {
         dailySeries,
         highestDay: dailySeries.reduce((a, b) => (b.revenue > a.revenue ? b : a), dailySeries[0]),
+        lowestDay: dailySeries.reduce((a, b) => (b.revenue < a.revenue ? b : a), dailySeries[0]),
         hourlyActivity,
         peakHour: hourlyActivity[19],
         performance: {
@@ -132,16 +182,93 @@ function buildStaticFallback(path) {
           { name: 'D2C Storefront', value: Math.round(totalRevenue * 0.68) },
           { name: 'B2B Wholesale', value: Math.round(totalRevenue * 0.32) },
         ],
-        categoryRevenue: [
-          { name: 'Spice Blends', value: Math.round(totalRevenue * 0.44) },
-          { name: 'Whole Spices', value: Math.round(totalRevenue * 0.28) },
-          { name: 'Custom Blends', value: Math.round(totalRevenue * 0.18) },
-          { name: 'Gift Boxes', value: Math.round(totalRevenue * 0.10) },
-        ],
+        monthlySeries,
+        categoryRevenue,
+        paymentMethodDist,
+        geoSales,
+        customerAcquisitionSeries: dailySeries.map((d) => ({
+          label: d.label,
+          newCustomers: Math.max(1, Math.round(d.customers * 0.45)),
+          returningOrders: Math.max(2, Math.round(d.orders * 0.62)),
+        })),
       },
       products: { bestSellers, lowStock: bestSellers.slice(-2), totalActive: catalogProducts.length },
-      customers: { total: 318, newCount: 46, returningCount: 272, topCustomers: recentOrders.map((o, i) => ({ id: `c-${i}`, name: o.customer, orders: 4 + i, totalSpent: o.total * 3 })) },
+      customers: {
+        total: 318,
+        newCount: 46,
+        returningCount: 272,
+        segments: { firstTime: 112, repeat: 138, highValue: 44, inactive: 24 },
+        table: customerTable,
+        topCustomers: customerTable,
+      },
       recentOrders,
+    };
+  }
+
+  if (clean === '/api/admin/analytics/full') {
+    const d2cRevenue = Math.round(totalRevenue * 0.68);
+    const b2bRevenue = totalRevenue - d2cRevenue;
+    return {
+      executive: {
+        totalRevenue,
+        prevRevenue: Math.round(totalRevenue * 0.87),
+        revenueChangePct: 14.2,
+        totalOrders,
+        aov: Math.round(totalRevenue / Math.max(1, totalOrders)),
+        d2cRevenue,
+        d2cOrders: Math.round(totalOrders * 0.82),
+        b2bRevenue,
+        b2bOrders: Math.max(1, totalOrders - Math.round(totalOrders * 0.82)),
+        repeatRate: 64.5,
+        newCustomers: 46,
+        ltv: 3420,
+      },
+      series: dailySeries,
+      revenueByCategory: categoryRevenue,
+      products: { bestSellers, lowStock: bestSellers.slice(-2), slowMovers: bestSellers.slice(-2), totalActive: catalogProducts.length },
+      b2b: {
+        totalBuyers: 18,
+        pendingKyc: 2,
+        activeRfqs: 4,
+        conversionRate: 34.5,
+        totalWholesaleRevenue: b2bRevenue,
+        topBuyers: [
+          { company: 'Malabar Spice Kitchen', orders: 12, revenue: 48200, status: 'Approved' },
+          { company: 'Deccan Fine Foods', orders: 8, revenue: 31400, status: 'Approved' },
+        ],
+      },
+      inventory: {
+        totalSkus: catalogProducts.length,
+        lowStockCount: 3,
+        outOfStockCount: 0,
+        turnoverRate: 4.2,
+        lowStockItems: bestSellers.slice(-2),
+      },
+      campaigns: {
+        totalActive: 3,
+        couponRedemptions: 48,
+        discountSpend: Math.round(totalRevenue * 0.05),
+        attributedRevenue: Math.round(totalRevenue * 0.34),
+        list: [
+          { code: 'BLENDSY10', redemptions: 32, revenue: 42800, status: 'Active' },
+          { code: 'SPICE20', redemptions: 16, revenue: 21400, status: 'Active' },
+        ],
+      },
+      payments: {
+        successRate: 98.4,
+        totalCollected: totalRevenue,
+        pendingAmount: 4200,
+        refundAmount: 1420,
+        methods: paymentMethodDist.map((m) => ({ method: m.name, count: Math.max(4, Math.round(m.value / 950)), amount: m.value })),
+      },
+      fulfilment: {
+        onTimeRate: 96.2,
+        avgDispatchHours: 6.4,
+        delivered: 114,
+        inTransit: 14,
+        pending: 7,
+        cancelled: 3,
+      },
     };
   }
 

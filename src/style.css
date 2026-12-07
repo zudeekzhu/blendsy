@@ -9606,6 +9606,11 @@ body,
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity 240ms ease;
+}
+
+.safe-video-poster.is-hidden {
+  opacity: 0;
 }
 
 .safe-video-el {
@@ -9622,13 +9627,21 @@ body,
   opacity: 1;
 }
 
-/* Scroll 2: Flavour in Motion Hero Slide Overlay & Scrim */
+/* Scroll 2: Flavour in Motion Hero Slide Overlay & Scrim (Exact 2:1 full-banner visibility, zero crop) */
 .showcase-slide.is-video-banner {
   position: relative;
-  min-height: 290px;
-  aspect-ratio: 16 / 8;
+  min-height: 0;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   border-radius: var(--radius-lg);
+  background: var(--espresso);
+}
+
+.showcase-slide.is-video-banner .safe-video-poster,
+.showcase-slide.is-video-banner .safe-video-el {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
 }
 
 .showcase-slide-scrim {
@@ -9976,27 +9989,71 @@ body,
     align-items: center;
   }
 
-  /* Flavour in Motion Mobile Proportions */
+  /* Flavour in Motion Mobile Proportions (Exact 2:1, zero left/right cropping) */
   .showcase-top h1 {
     font-size: 22px;
   }
 
   .showcase-slide.is-video-banner {
-    min-height: 220px;
-    aspect-ratio: 4 / 3;
+    display: flex;
+    flex-direction: column;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    background: var(--espresso);
+  }
+
+  .showcase-slide.is-video-banner .safe-video-wrap {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    flex-shrink: 0;
+    background: var(--espresso);
   }
 
   .showcase-slide-scrim {
-    padding: 14px 16px;
-    gap: 8px;
+    position: static;
+    inset: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    gap: 10px;
+    background: var(--espresso);
+  }
+
+  .showcase-slide-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .showcase-slide-eyebrow {
+    font-size: 9px;
+    margin-bottom: 2px;
+  }
+
+  .showcase-slide-copy h2 {
+    font-size: 14px;
+    line-height: 1.2;
+    margin: 0;
   }
 
   .showcase-slide-copy p {
-    font-size: 12px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: none;
+  }
+
+  .showcase-slide-action {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .showcase-slide-cta {
+    font-size: 11px;
+    padding: 6px 11px;
+    white-space: nowrap;
+  }
+
+  .showcase-slide-price {
+    display: none;
   }
 
   /* Stack Admin Live Banners Cleanly on Mobile */

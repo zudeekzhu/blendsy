@@ -137,7 +137,7 @@ function SafeVideoBanner({ src, poster, alt, className = '', ariaLabel }) {
       <img
         src={encodeURI(poster)}
         alt={alt}
-        className="safe-video-poster"
+        className={`safe-video-poster ${videoReady && !videoError && src ? 'is-hidden' : ''}`}
         loading="eager"
       />
       {!videoError && src && (

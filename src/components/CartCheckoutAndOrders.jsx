@@ -72,7 +72,6 @@ export function CartAndCheckout({
   const [deliveryOption, setDeliveryOption] = useState('standard');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [payOutcome, setPayOutcome] = useState('idle'); // 'idle' | 'initiated' | 'processing' | 'verification' | 'success' | 'pending' | 'failed' | 'cancelled'
-  const [skipPayAnim, setSkipPayAnim] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastOrder, setLastOrder] = useState(null);
   const [lastOrderSnapshot, setLastOrderSnapshot] = useState(null);
@@ -284,8 +283,9 @@ export function CartAndCheckout({
     setSubmitting(true);
     setStep(3);
     setPayOutcome('initiated');
-    const isReduced =
-      skipPayAnim || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isReduced = Boolean(
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    );
 
     const snapshot = {
       items: availableItems.map((it) => ({ ...it })),
@@ -862,13 +862,6 @@ export function CartAndCheckout({
                   <CreditCard size={19} />
                   <span>Step 2 · Payment</span>
                 </h3>
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => setSkipPayAnim((s) => !s)}
-                >
-                  {skipPayAnim ? 'Show animation' : 'Skip animation'}
-                </button>
               </div>
 
               {/* Compact Delivering-To Bar */}
